@@ -1,4 +1,4 @@
-"""SoleSearch AI: identify sneakers from a photo and keep a digital closet.
+"""SneakPeek: identify sneakers from a photo and keep a digital closet.
 
 Run with:  streamlit run app.py
 """
@@ -26,17 +26,17 @@ DATA_DIR = ROOT / "data"
 CONDITIONS = ["New / deadstock", "Like new", "Used - good", "Used - well worn"]
 UNKNOWN = "__unknown__"
 
-st.set_page_config(page_title="SoleSearch AI", page_icon="👟", layout="centered")
+st.set_page_config(page_title="SneakPeek", page_icon="👟", layout="centered")
 
-# ---------- look and feel: dark app shell, white product cards, purple accent ----------
+# ---------- look and feel: all white, bright red accent ----------
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-:root { --bg: #0B0B0F; --card: #17171D; --card2: #1F1F27; --line: rgba(255,255,255,.07);
-  --text: #F5F5F7; --muted: #9A97A6; --accent: #7C5CFF; --accent2: #A08BFF; }
-.stApp { background: radial-gradient(900px 500px at 80% -10%, rgba(124,92,255,.18), transparent 60%), var(--bg); }
+:root { --bg: #FFFFFF; --card: #F5F5F7; --card2: #EDEDF0; --line: #E6E6EA;
+  --text: #111114; --muted: #6E6E78; --accent: #E11D2E; --accent2: #E11D2E; --accentSoft: #FDECEE; }
+.stApp { background: var(--bg); color: var(--text); }
 html, body, [class*="css"], .stMarkdown, button, input { font-family: 'Inter', sans-serif !important; }
-h1, h2, h3, h4 { font-family: 'Inter', sans-serif !important; font-weight: 700 !important; letter-spacing: -.02em; }
+h1, h2, h3, h4, h5 { font-family: 'Inter', sans-serif !important; font-weight: 700 !important; letter-spacing: -.02em; color: var(--text) !important; }
 footer, header [data-testid="stToolbar"] { visibility: hidden; }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"], .block-container { padding-top: 1.4rem !important; padding-bottom: 130px !important; max-width: 760px; }
@@ -46,119 +46,125 @@ footer, header [data-testid="stToolbar"] { visibility: hidden; }
 /* screen title bar */
 .ss-bar { display: flex; align-items: center; justify-content: center; position: relative; margin: 2px 0 18px; }
 .ss-bar .t { font-weight: 700; font-size: 1.25rem; color: var(--text); }
-.ss-logo { font-weight: 800; font-size: 1.45rem; letter-spacing: -.03em; color: #FFF; }
-.ss-logo span { color: var(--accent2); }
+.ss-logo { font-weight: 800; font-size: 1.5rem; letter-spacing: -.03em; color: var(--text); }
+.ss-logo span { color: var(--accent); }
 
 /* welcome screen */
 .ss-splash { text-align: center; padding: 70px 20px 24px; animation: ssUp .6s ease; }
-.ss-splash svg { width: 190px; height: auto; filter: drop-shadow(0 14px 40px rgba(124,92,255,.55)); }
-.ss-splash .name { font-weight: 800; font-size: 3.4rem; letter-spacing: -.04em; color: #FFF; margin-top: 18px; line-height: 1; }
-.ss-splash .name span { color: var(--accent2); }
-.ss-splash .tag { color: #C9C6D3; font-size: 1.2rem; margin-top: 14px; }
+.ss-splash svg { width: 190px; height: auto; filter: drop-shadow(0 14px 30px rgba(225,29,46,.22)); }
+.ss-splash .name { font-weight: 800; font-size: 3.4rem; letter-spacing: -.04em; color: var(--text); margin-top: 18px; line-height: 1; }
+.ss-splash .name span { color: var(--accent); }
+.ss-splash .tag { color: #4A4A55; font-size: 1.2rem; margin-top: 14px; }
 .ss-splash .fine { color: var(--muted); font-size: .85rem; margin-top: 26px; }
-.st-key-getstarted button { background: #F5F5F7 !important; color: #0B0B0F !important; border: none !important;
-  border-radius: 16px !important; font-weight: 700 !important; font-size: 1.05rem !important; padding: .9rem 0 !important; width: 100% !important; }
-.st-key-getstarted button:hover { background: #FFF !important; }
+.st-key-getstarted button { background: var(--accent) !important; color: #FFF !important; border: none !important;
+  border-radius: 16px !important; font-weight: 700 !important; font-size: 1.05rem !important; padding: .9rem 0 !important; width: 100% !important;
+  box-shadow: 0 10px 26px rgba(225,29,46,.3); }
+.st-key-getstarted button:hover { background: #C81526 !important; }
 
 /* camera viewfinder = the upload drop zone with corner brackets */
 [data-testid="stFileUploaderDropzone"] { min-height: 300px; border: none !important; border-radius: 26px !important;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   background:
-    linear-gradient(#FFF,#FFF) left 22px top 22px / 40px 4px no-repeat, linear-gradient(#FFF,#FFF) left 22px top 22px / 4px 40px no-repeat,
-    linear-gradient(#FFF,#FFF) right 22px top 22px / 40px 4px no-repeat, linear-gradient(#FFF,#FFF) right 22px top 22px / 4px 40px no-repeat,
-    linear-gradient(#FFF,#FFF) left 22px bottom 22px / 40px 4px no-repeat, linear-gradient(#FFF,#FFF) left 22px bottom 22px / 4px 40px no-repeat,
-    linear-gradient(#FFF,#FFF) right 22px bottom 22px / 40px 4px no-repeat, linear-gradient(#FFF,#FFF) right 22px bottom 22px / 4px 40px no-repeat,
-    radial-gradient(420px 260px at 50% 40%, rgba(124,92,255,.22), transparent 70%), #121217 !important; }
+    linear-gradient(#E11D2E,#E11D2E) left 22px top 22px / 40px 4px no-repeat, linear-gradient(#E11D2E,#E11D2E) left 22px top 22px / 4px 40px no-repeat,
+    linear-gradient(#E11D2E,#E11D2E) right 22px top 22px / 40px 4px no-repeat, linear-gradient(#E11D2E,#E11D2E) right 22px top 22px / 4px 40px no-repeat,
+    linear-gradient(#E11D2E,#E11D2E) left 22px bottom 22px / 40px 4px no-repeat, linear-gradient(#E11D2E,#E11D2E) left 22px bottom 22px / 4px 40px no-repeat,
+    linear-gradient(#E11D2E,#E11D2E) right 22px bottom 22px / 40px 4px no-repeat, linear-gradient(#E11D2E,#E11D2E) right 22px bottom 22px / 4px 40px no-repeat,
+    #F5F5F7 !important; color: var(--text) !important; }
 [data-testid="stFileUploaderDropzone"] button { border-radius: 999px !important; background: var(--accent) !important; color: #FFF !important; border: none !important; font-weight: 600 !important; }
-.ss-hint { text-align: center; color: #D8D5E2; font-size: .95rem; margin: -4px 0 14px; }
+.ss-hint { text-align: center; color: #4A4A55; font-size: .95rem; margin: -4px 0 14px; }
 [data-testid="stCameraInput"] video, [data-testid="stCameraInput"] img { border-radius: 26px; }
 
 /* results */
 .ss-top { display: flex; gap: 16px; align-items: center; background: var(--card); border: 1px solid var(--line);
   border-radius: 22px; padding: 14px; animation: ssUp .45s ease; margin-bottom: 12px; }
 .ss-top img { width: 132px; height: 132px; object-fit: cover; border-radius: 16px; flex: none; }
-.ss-top .n { font-weight: 700; font-size: 1.35rem; line-height: 1.2; color: #FFF; }
-.ss-top .c { color: #D8D5E2; font-size: 1.05rem; margin-top: 2px; }
-.ss-pill { display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: .9rem;
-  background: rgba(124,92,255,.28); color: #E4DDFF; border: 1px solid rgba(160,139,255,.4); }
-.ss-pill.warn { background: rgba(251,191,36,.14); color: #FCD34D; border-color: rgba(251,191,36,.35); }
-.ss-row-thumb { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #22222A;
+.ss-top .n { font-weight: 700; font-size: 1.35rem; line-height: 1.2; color: var(--text); }
+.ss-top .c { color: #4A4A55; font-size: 1.05rem; margin-top: 2px; }
+.ss-pill { display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: .9rem;
+  background: var(--accent); color: #FFF; }
+.ss-pill.warn { background: #FFF4D6; color: #8A5A00; border: 1px solid #F5D48A; }
+.ss-row-thumb { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #FFFFFF;
   display: flex; align-items: center; justify-content: center; }
 .ss-row-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .ss-row-thumb svg { width: 86%; height: auto; }
-.ss-row-name { font-weight: 600; color: #FFF; font-size: 1rem; line-height: 1.25; }
+.ss-row-name { font-weight: 600; color: var(--text); font-size: 1rem; line-height: 1.25; }
 .ss-row-sub { color: var(--muted); font-size: .9rem; margin-top: 4px; }
 [class*="st-key-row_"], [class*="st-key-rowsel_"] { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 10px 12px; }
-[class*="st-key-rowsel_"] { border-color: rgba(160,139,255,.65) !important; background: linear-gradient(135deg, rgba(124,92,255,.16), transparent), var(--card); }
+[class*="st-key-rowsel_"] { border: 1.5px solid var(--accent) !important; background: var(--accentSoft); }
 [class*="st-key-row"] [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; align-items: center; gap: 14px !important; }
 [class*="st-key-row"] [data-testid="stColumn"], [class*="st-key-row"] [data-testid="column"] { min-width: 0 !important; }
 [class*="st-key-row"] button { border-radius: 999px !important; min-height: 0 !important; padding: .35rem .8rem !important; }
 
-/* white product card */
-.ss-product { background: #FFFFFF; color: #111; border-radius: 26px; overflow: hidden; animation: ssUp .5s ease; margin-top: 8px; }
-.ss-product .img { background: linear-gradient(180deg, #F4F4F6, #E9E9EE); padding: 18px; display: flex; justify-content: center; }
+/* product card */
+.ss-product { background: #FFFFFF; color: var(--text); border: 1px solid var(--line); border-radius: 26px; overflow: hidden;
+  box-shadow: 0 12px 34px rgba(17,17,20,.08); animation: ssUp .5s ease; margin-top: 8px; }
+.ss-product .img { background: linear-gradient(180deg, #F7F7F9, #ECECF0); padding: 18px; display: flex; justify-content: center; }
 .ss-product .img img { width: 100%; max-height: 300px; object-fit: contain; border-radius: 14px; }
 .ss-product .img svg { width: 80%; height: auto; }
 .ss-product .body { padding: 18px 22px 22px; }
-.ss-product .brand { color: #6B6680; font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.ss-product .n { font-weight: 800; font-size: 1.7rem; line-height: 1.15; letter-spacing: -.02em; margin-top: 4px; color: #111; }
-.ss-product .price { font-weight: 800; font-size: 1.6rem; margin-top: 10px; color: #111; }
-.ss-product .price.na { font-size: 1rem; font-weight: 600; color: #8A8696; }
-.ss-product .meta { color: #6B6680; font-size: .9rem; margin-top: 4px; }
-.ss-product .d { color: #3A3746; margin-top: 12px; line-height: 1.55; }
+.ss-product .brand { color: var(--accent); font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.ss-product .n { font-weight: 800; font-size: 1.7rem; line-height: 1.15; letter-spacing: -.02em; margin-top: 4px; color: var(--text); }
+.ss-product .price { font-weight: 800; font-size: 1.6rem; margin-top: 10px; color: var(--text); }
+.ss-product .price.na { font-size: 1rem; font-weight: 600; color: var(--muted); }
+.ss-product .meta { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+.ss-product .d { color: #3A3A44; margin-top: 12px; line-height: 1.55; }
 .ss-type { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: 999px; margin-top: 10px;
-  background: #F1EDFF; color: #5B3FD6; font-size: .75rem; font-weight: 700; }
+  background: var(--accentSoft); color: #B3111F; font-size: .75rem; font-weight: 700; }
 .ss-type svg { width: 30px; height: auto; }
 
 /* buttons */
 div.stButton > button, [data-testid="stLinkButton"] a { border-radius: 999px !important; font-weight: 600 !important; }
+div.stButton > button[kind="primary"], div.stButton > button[data-testid="stBaseButton-primary"] { background: var(--accent) !important; border-color: var(--accent) !important; color: #FFF !important; }
 [class*="st-key-buynow"] a { background: var(--accent) !important; color: #FFF !important; border: none !important;
   border-radius: 16px !important; padding: .85rem 0 !important; font-size: 1.05rem !important; width: 100% !important;
-  box-shadow: 0 10px 28px rgba(124,92,255,.4); }
+  box-shadow: 0 10px 26px rgba(225,29,46,.3); }
 [data-testid="stFormSubmitButton"] button { background: var(--accent) !important; color: #FFF !important; border: none !important;
   border-radius: 14px !important; font-weight: 700 !important; padding: .7rem 1.6rem !important; }
 [data-testid="stForm"], [data-testid="stExpander"] details { background: var(--card); border: 1px solid var(--line) !important; border-radius: 20px !important; }
 
-/* grid of white cards (Explore + Saved) */
+/* grid of product cards (Explore + Saved) */
 .ss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
-.ss-gcard { background: #FFFFFF; border-radius: 20px; overflow: hidden; animation: ssUp .5s ease both; }
-.ss-gcard .img { aspect-ratio: 4 / 3; background: linear-gradient(180deg, #F4F4F6, #E9E9EE); display: flex; align-items: center; justify-content: center; }
+.ss-gcard { background: #FFFFFF; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; animation: ssUp .5s ease both;
+  box-shadow: 0 4px 14px rgba(17,17,20,.05); transition: transform .2s ease, box-shadow .2s ease; }
+.ss-gcard:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(17,17,20,.1); }
+.ss-gcard .img { aspect-ratio: 4 / 3; background: linear-gradient(180deg, #F7F7F9, #ECECF0); display: flex; align-items: center; justify-content: center; }
 .ss-gcard .img img { width: 100%; height: 100%; object-fit: cover; }
 .ss-gcard .img svg { width: 82%; height: auto; }
 .ss-gcard .tx { padding: 10px 12px 13px; }
-.ss-gcard .n { color: #111; font-weight: 600; font-size: .95rem; line-height: 1.25; }
-.ss-gcard .s { color: #6B6680; font-size: .82rem; margin-top: 2px; }
+.ss-gcard .n { color: var(--text); font-weight: 600; font-size: .95rem; line-height: 1.25; }
+.ss-gcard .s { color: var(--muted); font-size: .82rem; margin-top: 2px; }
 @media (max-width: 480px) { .ss-grid { grid-template-columns: 1fr 1fr; gap: 10px; } }
 
 /* stats + profile */
 .ss-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 4px 0 14px; }
 .ss-stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
 .ss-stat .k { color: var(--muted); font-size: .78rem; font-weight: 600; }
-.ss-stat .v { color: #FFF; font-size: 1.35rem; font-weight: 800; margin-top: 4px; letter-spacing: -.02em; }
+.ss-stat .v { color: var(--text); font-size: 1.35rem; font-weight: 800; margin-top: 4px; letter-spacing: -.02em; }
 .ss-profile { display: flex; align-items: center; gap: 16px; margin: 6px 0 18px; }
-.ss-avatar { width: 66px; height: 66px; border-radius: 50%; background: #3A3846; color: #FFF; font-weight: 700; font-size: 1.5rem;
+.ss-avatar { width: 66px; height: 66px; border-radius: 50%; background: var(--accentSoft); color: var(--accent); font-weight: 700; font-size: 1.5rem;
   display: flex; align-items: center; justify-content: center; }
-.ss-profile .n { color: #FFF; font-weight: 700; font-size: 1.3rem; }
+.ss-profile .n { color: var(--text); font-weight: 700; font-size: 1.3rem; }
 .ss-profile .h { color: var(--muted); }
 .ss-banner { display: flex; gap: 14px; align-items: center; padding: 18px 20px; border-radius: 20px; margin-bottom: 18px;
-  background: linear-gradient(135deg, #5B3FD6, #7C5CFF); color: #FFF; }
+  background: linear-gradient(135deg, #E11D2E, #FF4D5E); color: #FFF; box-shadow: 0 10px 26px rgba(225,29,46,.25); }
 .ss-banner .e { font-size: 1.8rem; }
 .ss-banner .t { font-weight: 700; font-size: 1.05rem; }
-.ss-banner .d { opacity: .9; font-size: .9rem; margin-top: 2px; }
-.ss-empty { text-align: center; padding: 50px 20px; color: var(--muted); background: var(--card); border: 1px dashed rgba(160,139,255,.3); border-radius: 22px; }
-.ss-empty .e { font-size: 2.6rem; } .ss-empty .t { color: #FFF; font-weight: 700; font-size: 1.2rem; margin: 8px 0 4px; }
+.ss-banner .d { opacity: .95; font-size: .9rem; margin-top: 2px; }
+.ss-empty { text-align: center; padding: 50px 20px; color: var(--muted); background: var(--card); border: 1px dashed #E7B3B8; border-radius: 22px; }
+.ss-empty .e { font-size: 2.6rem; } .ss-empty .t { color: var(--text); font-weight: 700; font-size: 1.2rem; margin: 8px 0 4px; }
 
 /* bottom tab bar, full width like a phone app */
 .st-key-bottomnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
-  background: rgba(14,14,18,.94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line); }
+  background: rgba(255,255,255,.96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 20px rgba(17,17,20,.05); }
 .st-key-bottomnav [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 0 !important; max-width: 560px; margin: 0 auto; }
 .st-key-bottomnav [data-testid="stColumn"], .st-key-bottomnav [data-testid="column"] { min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }
 .st-key-bottomnav button { width: 100% !important; background: transparent !important; border: none !important; box-shadow: none !important;
-  color: #8B8898 !important; padding: 6px 0 !important; min-height: 0 !important; }
+  color: #8A8A94 !important; padding: 6px 0 !important; min-height: 0 !important; }
 .st-key-bottomnav button > div, .st-key-bottomnav button > span { flex-direction: column !important; gap: 2px !important; }
 .st-key-bottomnav button p { font-size: .72rem !important; font-weight: 600 !important; }
 .st-key-bottomnav button span[data-testid="stIconMaterial"] { font-size: 1.5rem !important; }
-.st-key-bottomnav button[kind="primary"], .st-key-bottomnav button[data-testid="stBaseButton-primary"] { color: var(--accent2) !important; }
+.st-key-bottomnav button[kind="primary"], .st-key-bottomnav button[data-testid="stBaseButton-primary"] { color: var(--accent) !important; background: transparent !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -247,11 +253,11 @@ def load_metrics():
 
 
 # ---------- welcome screen ----------
-LOGO_SVG = """<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SoleSearch logo">
-<g fill="none" stroke="#7C5CFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+LOGO_SVG = """<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SneakPeek logo">
+<g fill="none" stroke="#E11D2E" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
 <path d="M12 44 V22 Q12 12 22 12 H44"/><path d="M156 12 H178 Q188 12 188 22 V44"/>
 <path d="M12 106 V128 Q12 138 22 138 H44"/><path d="M156 138 H178 Q188 138 188 128 V106"/></g>
-<g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+<g fill="none" stroke="#111114" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
 <path d="M46 96 C44 86 45 76 50 70 C54 66 60 66 66 69 C72 72 78 72 84 68 L88 60 C90 56 95 56 97 60 L100 66
  C116 74 134 80 148 84 C158 87 162 92 160 96 Z"/>
 <path d="M42 98 Q42 94 47 94 L156 94 Q164 94 163 100 Q162 106 154 106 L50 106 Q42 106 42 101 Z"/>
@@ -259,7 +265,7 @@ LOGO_SVG = """<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" role
 
 
 def page_welcome():
-    st.markdown(f'<div class="ss-splash">{LOGO_SVG}<div class="name">Sole<span>Search</span></div>'
+    st.markdown(f'<div class="ss-splash">{LOGO_SVG}<div class="name">Sneak<span>Peek</span></div>'
                 f'<div class="tag">Snap. Find. Buy.</div></div>', unsafe_allow_html=True)
     st.write("")
     if st.button("Get Started", key="getstarted"):
@@ -309,7 +315,7 @@ def product_card(model_key, colorway_key, fallback_img=None):
 
 
 def page_search():
-    bar('<div class="ss-logo">Sole<span>Search</span></div>')
+    bar('<div class="ss-logo">Sneak<span>Peek</span></div>')
     if not MODEL_PATH.exists():
         st.markdown('<div class="ss-empty"><div class="e">🧠</div><div class="t">The AI is still training</div>'
                     'Upload <b>solesearch_effnet_b0.pt</b> to the repo and refresh.</div>', unsafe_allow_html=True)
@@ -501,12 +507,12 @@ def page_saved():
 # ---------- Profile tab ----------
 def page_profile():
     pairs = closet.pairs()
-    st.markdown(f'<div class="ss-profile"><div class="ss-avatar">👟</div><div><div class="n">My SoleSearch</div>'
+    st.markdown(f'<div class="ss-profile"><div class="ss-avatar">👟</div><div><div class="n">My SneakPeek</div>'
                 f'<div class="h">{len(pairs)} pair{"s" if len(pairs) != 1 else ""} in your closet</div></div></div>',
                 unsafe_allow_html=True)
     m = load_metrics()
     if m:
-        st.markdown(f'<div class="ss-banner"><div class="e">🧠</div><div><div class="t">SoleSearch AI · '
+        st.markdown(f'<div class="ss-banner"><div class="e">🧠</div><div><div class="t">SneakPeek AI · '
                     f'{len(m["class_names"])} sneakers</div><div class="d">{m["test_top1_accuracy"]:.1%} accurate on '
                     f'{m["num_images"]["test"]:,} test photos · {m["test_top3_accuracy"]:.1%} in the top 3</div></div></div>',
                     unsafe_allow_html=True)
@@ -543,7 +549,7 @@ def page_profile():
                 st.success("Reference photos will be re-indexed on the next scan.")
             st.caption("Use after adding photos to the gallery folder.")
     with st.expander(":material/help: About this project"):
-        st.write("SoleSearch AI is a student project. Recognition is a best guess, so always check the details "
+        st.write("SneakPeek is a student project. Recognition is a best guess, so always check the details "
                  "before buying. Retail prices and release dates only show when they've been verified. Buy links "
                  "open each store's own search.")
 
