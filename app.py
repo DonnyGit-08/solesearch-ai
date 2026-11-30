@@ -319,7 +319,19 @@ def display_img_tag(key):
     return f'<img src="data:image/jpeg;base64,{file_b64(str(path), path.stat().st_mtime)}" alt="">'
 
 
-def sneaker_feed(class_names):
+def sneaker_feed(class_names, filter_key=None):
+    """Photo/icon tiles for the given sneakers. With filter_key, a shoe-type dropdown sits above them."""
+    if filter_key:
+        counts = {}
+        for key in class_names:
+            counts[shoe_type(key)] = counts.get(shoe_type(key), 0) + 1
+        kinds = ["all"] + [k for k in TYPE_LABELS if counts.get(k)]
+        chosen = st.selectbox(
+            "Shoe type", kinds, key=filter_key,
+            format_func=lambda k: f"All types ({len(class_names)})" if k == "all"
+            else f"{TYPE_LABELS[k]}s ({counts[k]})")
+        if chosen != "all":
+            class_names = [key for key in class_names if shoe_type(key) == chosen]
     tiles = []
     for i, key in enumerate(class_names):
         m = catalog.model(key)
@@ -393,7 +405,7 @@ def page_scan():
 
     if file is None:
         section("In the lineup", "Sneakers the AI knows")
-        sneaker_feed(model.class_names)
+        sneaker_feed(model.class_names, filter_key="type_scan")
         section("Pro tips", "Get the best scan")
         tips = [("One shoe", "A single sneaker per photo works best."),
                 ("Side view", "The profile shows the most detail."),
@@ -599,7 +611,7 @@ def page_about():
                     ("Training images", f"{n['train']:,}")])
         st.caption(f"Tested on {n['test']} photos the model never saw during training.")
         section("In the lineup", "Sneakers the AI knows")
-        sneaker_feed(m["class_names"])
+        sneaker_feed(m["class_names"], filter_key="type_about")
     else:
         st.info("Upload `metrics.json` to the repo to show test results here.")
 
