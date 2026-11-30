@@ -15,7 +15,7 @@ from PIL import Image, ImageOps
 
 from catalog import Catalog
 from closet import Closet
-from icons import TYPE_LABELS, icon_svg, model_icon, shoe_type
+from icons import TYPE_LABELS, model_icon, shoe_type
 
 ROOT = Path(__file__).parent
 # Model files can live in a "models" folder or at the top level of the repo
@@ -25,241 +25,160 @@ GALLERY_DIR = ROOT / "gallery"
 DATA_DIR = ROOT / "data"
 CONDITIONS = ["New / deadstock", "Like new", "Used - good", "Used - well worn"]
 UNKNOWN = "__unknown__"
-OTHER = "__other__"
-FEED_STYLE = "photos"  # "icons" = purple shoe-type icons in the sneaker feed, "photos" = real display photos
 
-st.set_page_config(page_title="SoleSearch AI", page_icon="👟", layout="wide")
+st.set_page_config(page_title="SoleSearch AI", page_icon="👟", layout="centered")
 
-# ---------- look and feel: dark, photo-first, SNKRS-inspired ----------
+# ---------- look and feel: dark app shell, white product cards, purple accent ----------
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
-
-:root {
-  --bg: #0A0A0B; --surface: #141416; --surface2: #1C1C21; --line: rgba(255,255,255,.08);
-  --text: #F5F5F7; --muted: #8E8A99; --accent: #8B5CF6; --accent2: #A78BFA; --glow: rgba(139,92,246,.45);
-}
-.stApp { background: var(--bg); }
-html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-h1, h2, h3, h4 { font-family: 'Inter Tight', 'Inter', sans-serif !important; font-weight: 800 !important;
-  letter-spacing: -0.02em; text-transform: uppercase; }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root { --bg: #0B0B0F; --card: #17171D; --card2: #1F1F27; --line: rgba(255,255,255,.07);
+  --text: #F5F5F7; --muted: #9A97A6; --accent: #7C5CFF; --accent2: #A08BFF; }
+.stApp { background: radial-gradient(900px 500px at 80% -10%, rgba(124,92,255,.18), transparent 60%), var(--bg); }
+html, body, [class*="css"], .stMarkdown, button, input { font-family: 'Inter', sans-serif !important; }
+h1, h2, h3, h4 { font-family: 'Inter', sans-serif !important; font-weight: 700 !important; letter-spacing: -.02em; }
 footer, header [data-testid="stToolbar"] { visibility: hidden; }
 [data-testid="stHeader"] { background: transparent; }
-[data-testid="stMainBlockContainer"], .block-container { padding-top: 1.6rem !important; padding-bottom: 140px !important; max-width: 1180px; }
-
-@keyframes ssUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes ssGrow { from { width: 0; } }
-@keyframes ssSweep { 0% { top: -40%; } 100% { top: 105%; } }
-@keyframes ssPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
-@keyframes ssFadeOut { to { opacity: 0; } }
-
-/* brand bar */
-.ss-topbar { display: flex; align-items: center; justify-content: space-between; margin: 0 0 18px; }
-.ss-logo { font-family: 'Inter Tight', 'Inter', sans-serif; font-weight: 900; font-size: 1.35rem; letter-spacing: -.03em; color: var(--text); }
-.ss-logo span { color: var(--accent2); }
-.ss-pill { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
-  border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
-.ss-pill b { color: var(--text); }
-
-/* hero */
-.ss-hero { position: relative; overflow: hidden; border-radius: 28px; padding: 54px 44px 44px; margin-bottom: 30px;
-  background:
-    radial-gradient(600px 300px at 88% 10%, rgba(139,92,246,.55), transparent 60%),
-    radial-gradient(500px 260px at 0% 120%, rgba(91,33,182,.35), transparent 60%),
-    linear-gradient(180deg, #121016, #0B0A0E);
-  border: 1px solid var(--line); animation: ssUp .6s ease; }
-.ss-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
-  background-size: 44px 44px; mask-image: linear-gradient(90deg, transparent, #000 60%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 60%); }
-.ss-kicker { font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent2); }
-.ss-hero h1 { color: #FFFFFF !important; font-size: clamp(2.3rem, 6vw, 4.4rem) !important; line-height: .95 !important;
-  margin: 14px 0 16px !important; padding: 0 !important; letter-spacing: -.035em !important; }
-.ss-hero h1 .accent { color: var(--accent2); }
-.ss-hero p { color: #B7B2C4; font-size: 1.05rem; max-width: 520px; margin: 0; line-height: 1.55; }
-.ss-hero.compact { padding: 38px 36px 32px; }
-.ss-hero.compact h1 { font-size: clamp(2rem, 5vw, 3.2rem) !important; }
-.ss-steps { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 26px; position: relative; z-index: 1; }
-.ss-step { border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); border-radius: 999px;
-  padding: 8px 14px; font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #E7E3F0; }
-.ss-step b { color: var(--accent2); margin-right: 8px; }
-
-/* section titles */
-.ss-section { margin: 38px 0 14px; }
-.ss-section .t { font-family: 'Inter Tight', 'Inter', sans-serif; font-weight: 800; font-size: 1.7rem; text-transform: uppercase;
-  letter-spacing: -.02em; color: var(--text); line-height: 1.05; margin-top: 6px; }
-
-/* feed cards (photo-first) */
-.ss-feed { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-.ss-tile { position: relative; border-radius: 22px; overflow: hidden; background: var(--surface);
-  border: 1px solid var(--line); aspect-ratio: 4 / 5; animation: ssUp .55s ease both;
-  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
-.ss-tile:hover { transform: translateY(-4px); border-color: rgba(167,139,250,.5); box-shadow: 0 18px 40px rgba(0,0,0,.5), 0 0 0 1px rgba(167,139,250,.25); }
-.ss-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
-.ss-tile:hover img { transform: scale(1.05); }
-.ss-tile .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 22%;
-  background: radial-gradient(circle at 50% 38%, rgba(139,92,246,.28), transparent 62%), radial-gradient(circle at 50% 40%, #221E2B, #111014); }
-.ss-tile .ph svg { width: 74%; height: auto; filter: drop-shadow(0 10px 22px rgba(139,92,246,.5)); transition: transform .4s ease; }
-.ss-tile:hover .ph svg { transform: translateY(-4px) rotate(-3deg); }
-.ss-tile .type { position: absolute; top: 12px; left: 12px; z-index: 1; font-size: .6rem; font-weight: 800; letter-spacing: .14em;
-  text-transform: uppercase; color: #E7E3F0; background: rgba(10,10,11,.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 5px 9px; }
-.ss-chip-type { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 3px 11px 3px 6px; border-radius: 999px;
-  background: rgba(139,92,246,.12); border: 1px solid rgba(167,139,250,.25); color: #DDD6FE; font-size: .7rem; font-weight: 700;
-  letter-spacing: .12em; text-transform: uppercase; vertical-align: middle; }
-.ss-chip-type svg { width: 34px; height: auto; }
-.ss-hero .ss-art { position: absolute; right: 36px; top: 50%; width: min(34%, 340px); z-index: 0; pointer-events: none;
-  transform: translateY(-50%) rotate(-8deg); filter: drop-shadow(0 18px 40px rgba(139,92,246,.6));
-  animation: ssHover 5s ease-in-out infinite; }
-.ss-hero .ss-art svg { width: 100%; height: auto; }
-.ss-hero .ss-kicker, .ss-hero h1, .ss-hero p { position: relative; z-index: 1; }
-@keyframes ssHover { 0%,100% { transform: translateY(-50%) rotate(-8deg); } 50% { transform: translateY(-56%) rotate(-5deg); } }
-.ss-empty .art svg { width: 160px; height: auto; filter: drop-shadow(0 12px 28px rgba(139,92,246,.55)); }
-@media (max-width: 760px) { .ss-hero .ss-art { display: none; } }
-.ss-tile .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 48px 18px 16px;
-  background: linear-gradient(180deg, transparent, rgba(0,0,0,.85)); }
-.ss-tile .brand { font-size: .68rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent2); }
-.ss-tile .name { font-family: 'Inter Tight', 'Inter', sans-serif; font-weight: 800; font-size: 1.2rem; text-transform: uppercase; color: #FFF; margin-top: 4px; line-height: 1.05; }
-
-/* scanner frame around the user's photo */
-.ss-scan { position: relative; border-radius: 26px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); animation: ssUp .5s ease; }
-.ss-scan img { display: block; width: 100%; height: auto; }
-.ss-scan .sweep { position: absolute; left: 0; right: 0; height: 40%; top: -40%;
-  background: linear-gradient(180deg, transparent, rgba(139,92,246,.30) 80%, rgba(196,181,253,.9) 100%);
-  animation: ssSweep 1.4s cubic-bezier(.4,0,.2,1) 2, ssFadeOut .3s ease 2.8s forwards; }
-.ss-scan .c { position: absolute; width: 28px; height: 28px; border: 2px solid var(--accent2); }
-.ss-scan .tl { top: 14px; left: 14px; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
-.ss-scan .tr { top: 14px; right: 14px; border-left: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
-.ss-scan .bl { bottom: 14px; left: 14px; border-right: 0; border-top: 0; border-radius: 0 0 0 10px; }
-.ss-scan .br { bottom: 14px; right: 14px; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
-.ss-scan .tag { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap;
-  background: rgba(10,10,11,.75); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 7px 14px;
-  font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #E7E3F0; }
-.ss-scan .tag i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ADE80;
-  margin-right: 8px; box-shadow: 0 0 10px #4ADE80; animation: ssPulse 1.6s ease infinite; }
-
-/* result + detail cards */
-.ss-card { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 26px;
-  padding: 28px; animation: ssUp .55s ease; margin-bottom: 14px; }
-.ss-card.glow { background: radial-gradient(400px 200px at 100% 0%, rgba(139,92,246,.18), transparent 70%), var(--surface); }
-.ss-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
-  font-weight: 700; font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; }
-.ss-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
-.ss-name { font-family: 'Inter Tight', 'Inter', sans-serif; font-weight: 900; font-size: clamp(1.9rem, 4vw, 2.8rem);
-  text-transform: uppercase; letter-spacing: -.03em; line-height: .98; margin: 16px 0 8px; color: #FFF; }
-.ss-sub { color: var(--muted); font-size: .95rem; margin: 0; }
-.ss-desc { color: #C9C5D3; margin: 14px 0 0; line-height: 1.6; }
-.ss-label { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .16em; color: var(--muted); }
-
-.ss-bar-row { margin: 14px 0 0; }
-.ss-bar-label { display: flex; justify-content: space-between; font-weight: 600; font-size: .9rem; color: var(--text); }
-.ss-bar-label span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
-.ss-bar { height: 6px; background: rgba(255,255,255,.07); border-radius: 999px; overflow: hidden; margin-top: 8px; }
-.ss-bar > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6D28D9, #A78BFA);
-  box-shadow: 0 0 14px var(--glow); animation: ssGrow 1.1s cubic-bezier(.2,.8,.2,1) .2s both; }
-.ss-bar.dim > div { background: rgba(255,255,255,.22); box-shadow: none; }
-
-.ss-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0; overflow: hidden; padding: 0; }
-.ss-detail .img { position: relative; min-height: 260px; background: #111; }
-.ss-detail .img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ss-detail .body { padding: 30px; }
-@media (max-width: 760px) { .ss-detail { grid-template-columns: 1fr; } .ss-hero { padding: 40px 26px 32px; } }
-@media (max-width: 640px) { .ss-feed { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .ss-tile { border-radius: 18px; } .ss-tile .name { font-size: .95rem; } .ss-tile .cap { padding: 36px 12px 12px; }
-  .ss-tile .type { font-size: .52rem; padding: 4px 7px; top: 8px; left: 8px; } }
-
-.ss-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 4px; }
-.ss-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; animation: ssUp .5s ease; }
-.ss-stat .k { font-size: .66rem; text-transform: uppercase; letter-spacing: .16em; color: var(--muted); font-weight: 700; }
-.ss-stat .v { font-family: 'Inter Tight', 'Inter', sans-serif; font-weight: 800; font-size: 1.5rem; margin-top: 6px; color: #FFF; letter-spacing: -.02em; }
-.ss-stat .v.muted { font-family: 'Inter', sans-serif; font-size: .95rem; color: #5F5B6B; font-weight: 600; letter-spacing: 0; }
-
-.ss-tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-.ss-tip { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; animation: ssUp .5s ease both; }
-.ss-tip .n { font-family: 'Inter Tight', 'Inter', sans-serif; font-weight: 900; font-size: 1.6rem; color: var(--accent2); letter-spacing: -.03em; }
-.ss-tip .t { font-weight: 700; margin-top: 10px; color: #FFF; text-transform: uppercase; font-size: .86rem; letter-spacing: .06em; }
-.ss-tip .d { color: var(--muted); font-size: .9rem; margin-top: 6px; line-height: 1.5; }
-
-.ss-empty { text-align: center; padding: 64px 24px; border-radius: 26px; border: 1px dashed rgba(167,139,250,.35);
-  background: radial-gradient(400px 200px at 50% 0%, rgba(139,92,246,.14), transparent 70%), var(--surface); animation: ssUp .5s ease; }
-.ss-empty .t { font-family: 'Inter Tight', 'Inter', sans-serif; font-weight: 900; font-size: 1.8rem; text-transform: uppercase; color: #FFF; letter-spacing: -.02em; margin-top: 10px; }
-.ss-empty .d { color: var(--muted); margin-top: 8px; }
-
-/* Streamlit widgets, restyled */
-[data-testid="stImage"] img { border-radius: 18px; }
-[data-testid="stFileUploaderDropzone"] { background: radial-gradient(300px 120px at 50% 0%, rgba(139,92,246,.16), transparent 70%), var(--surface) !important;
-  border: 1.5px dashed rgba(167,139,250,.55) !important; border-radius: 24px !important; padding: 34px !important; }
-[data-testid="stFileUploaderDropzone"] button { border-radius: 999px !important; }
-div.stButton > button, [data-testid="stLinkButton"] a { border-radius: 999px !important; font-weight: 700 !important;
-  text-transform: uppercase; letter-spacing: .06em; font-size: .78rem !important; border: 1px solid rgba(255,255,255,.18) !important;
-  background: transparent !important; color: #FFF !important; transition: all .18s ease; padding: .55rem 1.1rem !important; }
-div.stButton > button:hover, [data-testid="stLinkButton"] a:hover { background: #FFF !important; color: #0A0A0B !important; border-color: #FFF !important; }
-[data-testid="stFormSubmitButton"] button { background: linear-gradient(135deg, #8B5CF6, #6D28D9) !important; color: #FFF !important;
-  border: none !important; border-radius: 999px !important; font-weight: 800 !important; text-transform: uppercase; letter-spacing: .08em;
-  padding: .75rem 1.8rem !important; box-shadow: 0 10px 30px rgba(139,92,246,.4) !important; }
-[data-testid="stForm"] { background: var(--surface); border: 1px solid var(--line) !important; border-radius: 26px !important; padding: 26px !important; }
-[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 22px !important; border-color: var(--line) !important; background: var(--surface); }
-[data-testid="stWidgetLabel"] p { font-size: .72rem !important; font-weight: 700 !important; text-transform: uppercase; letter-spacing: .12em; color: var(--muted) !important; }
-[data-testid="stExpander"] details { border-radius: 20px !important; border-color: var(--line) !important; background: var(--surface); }
-
-/* bottom tab bar */
+[data-testid="stMainBlockContainer"], .block-container { padding-top: 1.4rem !important; padding-bottom: 130px !important; max-width: 760px; }
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] { display: none !important; }
-.st-key-bottomnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 1000;
-  width: min(440px, calc(100% - 28px)); padding: 7px; border-radius: 26px;
-  background: rgba(20,20,23,.82); backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid rgba(255,255,255,.09); box-shadow: 0 20px 50px rgba(0,0,0,.6); }
-.st-key-bottomnav [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 4px !important; }
+@keyframes ssUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* screen title bar */
+.ss-bar { display: flex; align-items: center; justify-content: center; position: relative; margin: 2px 0 18px; }
+.ss-bar .t { font-weight: 700; font-size: 1.25rem; color: var(--text); }
+.ss-logo { font-weight: 800; font-size: 1.45rem; letter-spacing: -.03em; color: #FFF; }
+.ss-logo span { color: var(--accent2); }
+
+/* welcome screen */
+.ss-splash { text-align: center; padding: 70px 20px 24px; animation: ssUp .6s ease; }
+.ss-splash svg { width: 190px; height: auto; filter: drop-shadow(0 14px 40px rgba(124,92,255,.55)); }
+.ss-splash .name { font-weight: 800; font-size: 3.4rem; letter-spacing: -.04em; color: #FFF; margin-top: 18px; line-height: 1; }
+.ss-splash .name span { color: var(--accent2); }
+.ss-splash .tag { color: #C9C6D3; font-size: 1.2rem; margin-top: 14px; }
+.ss-splash .fine { color: var(--muted); font-size: .85rem; margin-top: 26px; }
+.st-key-getstarted button { background: #F5F5F7 !important; color: #0B0B0F !important; border: none !important;
+  border-radius: 16px !important; font-weight: 700 !important; font-size: 1.05rem !important; padding: .9rem 0 !important; width: 100% !important; }
+.st-key-getstarted button:hover { background: #FFF !important; }
+
+/* camera viewfinder = the upload drop zone with corner brackets */
+[data-testid="stFileUploaderDropzone"] { min-height: 300px; border: none !important; border-radius: 26px !important;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  background:
+    linear-gradient(#FFF,#FFF) left 22px top 22px / 40px 4px no-repeat, linear-gradient(#FFF,#FFF) left 22px top 22px / 4px 40px no-repeat,
+    linear-gradient(#FFF,#FFF) right 22px top 22px / 40px 4px no-repeat, linear-gradient(#FFF,#FFF) right 22px top 22px / 4px 40px no-repeat,
+    linear-gradient(#FFF,#FFF) left 22px bottom 22px / 40px 4px no-repeat, linear-gradient(#FFF,#FFF) left 22px bottom 22px / 4px 40px no-repeat,
+    linear-gradient(#FFF,#FFF) right 22px bottom 22px / 40px 4px no-repeat, linear-gradient(#FFF,#FFF) right 22px bottom 22px / 4px 40px no-repeat,
+    radial-gradient(420px 260px at 50% 40%, rgba(124,92,255,.22), transparent 70%), #121217 !important; }
+[data-testid="stFileUploaderDropzone"] button { border-radius: 999px !important; background: var(--accent) !important; color: #FFF !important; border: none !important; font-weight: 600 !important; }
+.ss-hint { text-align: center; color: #D8D5E2; font-size: .95rem; margin: -4px 0 14px; }
+[data-testid="stCameraInput"] video, [data-testid="stCameraInput"] img { border-radius: 26px; }
+
+/* results */
+.ss-top { display: flex; gap: 16px; align-items: center; background: var(--card); border: 1px solid var(--line);
+  border-radius: 22px; padding: 14px; animation: ssUp .45s ease; margin-bottom: 12px; }
+.ss-top img { width: 132px; height: 132px; object-fit: cover; border-radius: 16px; flex: none; }
+.ss-top .n { font-weight: 700; font-size: 1.35rem; line-height: 1.2; color: #FFF; }
+.ss-top .c { color: #D8D5E2; font-size: 1.05rem; margin-top: 2px; }
+.ss-pill { display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: .9rem;
+  background: rgba(124,92,255,.28); color: #E4DDFF; border: 1px solid rgba(160,139,255,.4); }
+.ss-pill.warn { background: rgba(251,191,36,.14); color: #FCD34D; border-color: rgba(251,191,36,.35); }
+.ss-row-thumb { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #22222A;
+  display: flex; align-items: center; justify-content: center; }
+.ss-row-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ss-row-thumb svg { width: 86%; height: auto; }
+.ss-row-name { font-weight: 600; color: #FFF; font-size: 1rem; line-height: 1.25; }
+.ss-row-sub { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+[class*="st-key-row_"], [class*="st-key-rowsel_"] { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 10px 12px; }
+[class*="st-key-rowsel_"] { border-color: rgba(160,139,255,.65) !important; background: linear-gradient(135deg, rgba(124,92,255,.16), transparent), var(--card); }
+[class*="st-key-row"] [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; align-items: center; gap: 14px !important; }
+[class*="st-key-row"] [data-testid="stColumn"], [class*="st-key-row"] [data-testid="column"] { min-width: 0 !important; }
+[class*="st-key-row"] button { border-radius: 999px !important; min-height: 0 !important; padding: .35rem .8rem !important; }
+
+/* white product card */
+.ss-product { background: #FFFFFF; color: #111; border-radius: 26px; overflow: hidden; animation: ssUp .5s ease; margin-top: 8px; }
+.ss-product .img { background: linear-gradient(180deg, #F4F4F6, #E9E9EE); padding: 18px; display: flex; justify-content: center; }
+.ss-product .img img { width: 100%; max-height: 300px; object-fit: contain; border-radius: 14px; }
+.ss-product .img svg { width: 80%; height: auto; }
+.ss-product .body { padding: 18px 22px 22px; }
+.ss-product .brand { color: #6B6680; font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.ss-product .n { font-weight: 800; font-size: 1.7rem; line-height: 1.15; letter-spacing: -.02em; margin-top: 4px; color: #111; }
+.ss-product .price { font-weight: 800; font-size: 1.6rem; margin-top: 10px; color: #111; }
+.ss-product .price.na { font-size: 1rem; font-weight: 600; color: #8A8696; }
+.ss-product .meta { color: #6B6680; font-size: .9rem; margin-top: 4px; }
+.ss-product .d { color: #3A3746; margin-top: 12px; line-height: 1.55; }
+.ss-type { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: 999px; margin-top: 10px;
+  background: #F1EDFF; color: #5B3FD6; font-size: .75rem; font-weight: 700; }
+.ss-type svg { width: 30px; height: auto; }
+
+/* buttons */
+div.stButton > button, [data-testid="stLinkButton"] a { border-radius: 999px !important; font-weight: 600 !important; }
+[class*="st-key-buynow"] a { background: var(--accent) !important; color: #FFF !important; border: none !important;
+  border-radius: 16px !important; padding: .85rem 0 !important; font-size: 1.05rem !important; width: 100% !important;
+  box-shadow: 0 10px 28px rgba(124,92,255,.4); }
+[data-testid="stFormSubmitButton"] button { background: var(--accent) !important; color: #FFF !important; border: none !important;
+  border-radius: 14px !important; font-weight: 700 !important; padding: .7rem 1.6rem !important; }
+[data-testid="stForm"], [data-testid="stExpander"] details { background: var(--card); border: 1px solid var(--line) !important; border-radius: 20px !important; }
+
+/* grid of white cards (Explore + Saved) */
+.ss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+.ss-gcard { background: #FFFFFF; border-radius: 20px; overflow: hidden; animation: ssUp .5s ease both; }
+.ss-gcard .img { aspect-ratio: 4 / 3; background: linear-gradient(180deg, #F4F4F6, #E9E9EE); display: flex; align-items: center; justify-content: center; }
+.ss-gcard .img img { width: 100%; height: 100%; object-fit: cover; }
+.ss-gcard .img svg { width: 82%; height: auto; }
+.ss-gcard .tx { padding: 10px 12px 13px; }
+.ss-gcard .n { color: #111; font-weight: 600; font-size: .95rem; line-height: 1.25; }
+.ss-gcard .s { color: #6B6680; font-size: .82rem; margin-top: 2px; }
+@media (max-width: 480px) { .ss-grid { grid-template-columns: 1fr 1fr; gap: 10px; } }
+
+/* stats + profile */
+.ss-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 4px 0 14px; }
+.ss-stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+.ss-stat .k { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.ss-stat .v { color: #FFF; font-size: 1.35rem; font-weight: 800; margin-top: 4px; letter-spacing: -.02em; }
+.ss-profile { display: flex; align-items: center; gap: 16px; margin: 6px 0 18px; }
+.ss-avatar { width: 66px; height: 66px; border-radius: 50%; background: #3A3846; color: #FFF; font-weight: 700; font-size: 1.5rem;
+  display: flex; align-items: center; justify-content: center; }
+.ss-profile .n { color: #FFF; font-weight: 700; font-size: 1.3rem; }
+.ss-profile .h { color: var(--muted); }
+.ss-banner { display: flex; gap: 14px; align-items: center; padding: 18px 20px; border-radius: 20px; margin-bottom: 18px;
+  background: linear-gradient(135deg, #5B3FD6, #7C5CFF); color: #FFF; }
+.ss-banner .e { font-size: 1.8rem; }
+.ss-banner .t { font-weight: 700; font-size: 1.05rem; }
+.ss-banner .d { opacity: .9; font-size: .9rem; margin-top: 2px; }
+.ss-empty { text-align: center; padding: 50px 20px; color: var(--muted); background: var(--card); border: 1px dashed rgba(160,139,255,.3); border-radius: 22px; }
+.ss-empty .e { font-size: 2.6rem; } .ss-empty .t { color: #FFF; font-weight: 700; font-size: 1.2rem; margin: 8px 0 4px; }
+
+/* bottom tab bar, full width like a phone app */
+.st-key-bottomnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(14,14,18,.94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line); }
+.st-key-bottomnav [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 0 !important; max-width: 560px; margin: 0 auto; }
 .st-key-bottomnav [data-testid="stColumn"], .st-key-bottomnav [data-testid="column"] { min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }
-.st-key-bottomnav button { width: 100% !important; border: none !important; border-radius: 20px !important;
-  background: transparent !important; color: #8E8A99 !important; padding: 11px 4px !important; box-shadow: none !important; }
-.st-key-bottomnav button:hover { color: #FFF !important; background: rgba(255,255,255,.06) !important; }
-.st-key-bottomnav button[kind="primary"], .st-key-bottomnav button[data-testid="stBaseButton-primary"] {
-  background: #FFF !important; color: #0A0A0B !important; }
-.st-key-bottomnav button p { font-size: .74rem !important; font-weight: 800 !important; letter-spacing: .1em; }
+.st-key-bottomnav button { width: 100% !important; background: transparent !important; border: none !important; box-shadow: none !important;
+  color: #8B8898 !important; padding: 6px 0 !important; min-height: 0 !important; }
+.st-key-bottomnav button > div, .st-key-bottomnav button > span { flex-direction: column !important; gap: 2px !important; }
+.st-key-bottomnav button p { font-size: .72rem !important; font-weight: 600 !important; }
+.st-key-bottomnav button span[data-testid="stIconMaterial"] { font-size: 1.5rem !important; }
+.st-key-bottomnav button[kind="primary"], .st-key-bottomnav button[data-testid="stBaseButton-primary"] { color: var(--accent2) !important; }
 </style>
 """, unsafe_allow_html=True)
 
 
-# ---------- small UI helpers ----------
+# ---------- helpers ----------
 def esc(text):
     return html.escape(str(text))
 
 
-def section(kicker, title):
-    st.markdown(f'<div class="ss-section"><div class="ss-kicker">{esc(kicker)}</div>'
-                f'<div class="t">{esc(title)}</div></div>', unsafe_allow_html=True)
-
-
-def hero(kicker, title_html, subtitle, steps=None, compact=False, art=None):
-    steps_html = ""
-    if steps:
-        steps_html = '<div class="ss-steps">' + "".join(
-            f'<div class="ss-step"><b>0{i}</b>{esc(s)}</div>' for i, s in enumerate(steps, 1)) + "</div>"
-    art_html = f'<div class="ss-art">{icon_svg(art, uid="hero")}</div>' if art else ""
-    st.markdown(f'<div class="ss-hero{" compact" if compact else ""}">{art_html}<div class="ss-kicker">{esc(kicker)}</div>'
-                f'<h1>{title_html}</h1><p>{esc(subtitle)}</p>{steps_html}</div>', unsafe_allow_html=True)
+def bar(title_html):
+    st.markdown(f'<div class="ss-bar">{title_html}</div>', unsafe_allow_html=True)
 
 
 def stat_tiles(items):
-    """items: list of (label, value). None values show as 'Not verified'."""
-    tiles = []
-    for label, value in items:
-        v = ('<div class="v muted">Not verified</div>' if value is None
-             else f'<div class="v">{esc(value)}</div>')
-        tiles.append(f'<div class="ss-stat"><div class="k">{esc(label)}</div>{v}</div>')
-    st.markdown(f'<div class="ss-stats">{"".join(tiles)}</div>', unsafe_allow_html=True)
+    st.markdown('<div class="ss-stats">' + "".join(
+        f'<div class="ss-stat"><div class="k">{esc(k)}</div><div class="v">{esc(v)}</div></div>' for k, v in items)
+        + "</div>", unsafe_allow_html=True)
 
 
-def confidence_badge(p, threshold):
-    if p >= 0.85:
-        return "Locked in", "#4ADE80", "rgba(74,222,128,.12)"
-    if p >= threshold:
-        return "Likely match", "#FBBF24", "rgba(251,191,36,.12)"
-    return "Not sure", "#F87171", "rgba(248,113,113,.12)"
-
-
-def pil_b64(img, max_side=1000):
+def pil_b64(img, max_side=900):
     im = img.copy()
     im.thumbnail((max_side, max_side))
     buf = io.BytesIO()
@@ -272,7 +191,11 @@ def file_b64(path_str, mtime):  # mtime in the key: a replaced photo shows up ri
     return pil_b64(Image.open(path_str).convert("RGB"), max_side=800)
 
 
-# ---------- shared resources (loaded once, then reused across reruns) ----------
+def img_tag_from_path(path):
+    path = Path(path)
+    return f'<img src="data:image/jpeg;base64,{file_b64(str(path), path.stat().st_mtime)}" alt="">'
+
+
 @st.cache_resource(show_spinner="Warming up the AI...")
 def load_model():
     from model import SneakerModel  # imported here so the closet works even without torch
@@ -312,371 +235,343 @@ def display_image(key):
     return None
 
 
-def display_img_tag(key):
+def model_media(key, uid=""):
+    """display photo if there is one, otherwise the shoe-type icon"""
     path = display_image(key)
-    if not path:
-        return None
-    return f'<img src="data:image/jpeg;base64,{file_b64(str(path), path.stat().st_mtime)}" alt="">'
+    return img_tag_from_path(path) if path else model_icon(key, uid=uid)
 
 
-def sneaker_feed(class_names, filter_key=None):
-    """Photo/icon tiles for the given sneakers. With filter_key, a shoe-type dropdown sits above them."""
-    if filter_key:
-        counts = {}
-        for key in class_names:
-            counts[shoe_type(key)] = counts.get(shoe_type(key), 0) + 1
-        kinds = ["all"] + [k for k in TYPE_LABELS if counts.get(k)]
-        chosen = st.selectbox(
-            "Shoe type", kinds, key=filter_key,
-            format_func=lambda k: f"All types ({len(class_names)})" if k == "all"
-            else f"{TYPE_LABELS[k]}s ({counts[k]})")
-        if chosen != "all":
-            class_names = [key for key in class_names if shoe_type(key) == chosen]
-    tiles = []
-    for i, key in enumerate(class_names):
-        m = catalog.model(key)
-        img = display_img_tag(key) if FEED_STYLE == "photos" else None
-        media = img or f'<div class="ph">{model_icon(key, uid=f"t{i}")}</div>'
-        kind = TYPE_LABELS[shoe_type(key)]
-        tiles.append(f'<div class="ss-tile" style="animation-delay:{i * 60}ms">{media}<div class="type">{kind}</div>'
-                     f'<div class="cap"><div class="brand">{esc(m["brand"])}</div>'
-                     f'<div class="name">{esc(m["name"])}</div></div></div>')
-    st.markdown(f'<div class="ss-feed">{"".join(tiles)}</div>', unsafe_allow_html=True)
+def load_metrics():
+    path = MODELS_DIR / "metrics.json"
+    return json.loads(path.read_text()) if path.exists() else None
 
 
-# ---------- page: scan ----------
-def details_section(model_key, colorway_key):
+# ---------- welcome screen ----------
+LOGO_SVG = """<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SoleSearch logo">
+<g fill="none" stroke="#7C5CFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 44 V22 Q12 12 22 12 H44"/><path d="M156 12 H178 Q188 12 188 22 V44"/>
+<path d="M12 106 V128 Q12 138 22 138 H44"/><path d="M156 138 H178 Q188 138 188 128 V106"/></g>
+<g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M46 96 C44 86 45 76 50 70 C54 66 60 66 66 69 C72 72 78 72 84 68 L88 60 C90 56 95 56 97 60 L100 66
+ C116 74 134 80 148 84 C158 87 162 92 160 96 Z"/>
+<path d="M42 98 Q42 94 47 94 L156 94 Q164 94 163 100 Q162 106 154 106 L50 106 Q42 106 42 101 Z"/>
+<path d="M98 66 L105 63 M103 72 L111 69 M109 77 L118 75"/></g></svg>"""
+
+
+def page_welcome():
+    st.markdown(f'<div class="ss-splash">{LOGO_SVG}<div class="name">Sole<span>Search</span></div>'
+                f'<div class="tag">Snap. Find. Buy.</div></div>', unsafe_allow_html=True)
+    st.write("")
+    if st.button("Get Started", key="getstarted"):
+        st.session_state.started = True
+        st.rerun()
+    st.markdown('<div class="ss-splash" style="padding:0;animation:none"><div class="fine">'
+                'AI sneaker recognition · digital closet</div></div>', unsafe_allow_html=True)
+
+
+# ---------- Search tab: viewfinder → results → product card ----------
+def product_card(model_key, colorway_key, fallback_img=None):
     m = catalog.model(model_key)
     cw = catalog.colorway(model_key, colorway_key) if colorway_key else None
-    title = m["name"] + (f' “{cw["name"]}”' if cw else "")
-    desc = f'<p class="ss-desc">{esc(m["description"])}</p>' if m["description"] else ""
-    img = display_img_tag(model_key)
-    body = (f'<div class="ss-kicker">{esc(m["brand"] or "Sneaker")}</div>'
-            f'<div class="ss-name">{esc(title)}</div>{desc}')
-    if img:
-        st.markdown(f'<div class="ss-card ss-detail"><div class="img">{img}</div>'
-                    f'<div class="body">{body}</div></div>', unsafe_allow_html=True)
-    else:
-        st.markdown(f'<div class="ss-card glow">{body}</div>', unsafe_allow_html=True)
-
-    items = []
-    if cw:
-        items += [("Release date", cw["release_date"]), ("Retail price", fmt_price(cw["retail_price_usd"]))]
-        if cw["sku"]:
-            items.append(("Style code", cw["sku"]))
-    items.append(("Brand", m["brand"] or "—"))
-    stat_tiles(items)
-    if not cw:
-        st.caption("Pick a colorway above to see its release date and retail price.")
-    elif cw["source"]:
+    path = display_image(model_key)
+    media = (img_tag_from_path(path) if path
+             else f'<img src="data:image/jpeg;base64,{pil_b64(fallback_img)}" alt="">' if fallback_img is not None
+             else model_icon(model_key, uid="pc"))
+    title = esc(m["name"]) + (f'<br>“{esc(cw["name"])}”' if cw else "")
+    price = fmt_price(cw["retail_price_usd"]) if cw else None
+    price_html = (f'<div class="price">{price}</div><div class="meta">Retail price</div>' if price
+                  else '<div class="price na">Retail price not verified</div>')
+    meta = []
+    if cw and cw["release_date"]:
+        meta.append(f"Released {esc(cw['release_date'])}")
+    if cw and cw["sku"]:
+        meta.append(f"Style {esc(cw['sku'])}")
+    meta_html = f'<div class="meta">{" · ".join(meta)}</div>' if meta else ""
+    desc = f'<div class="d">{esc(m["description"])}</div>' if m["description"] else ""
+    st.markdown(
+        f'<div class="ss-product"><div class="img">{media}</div><div class="body">'
+        f'<div class="brand">{esc(m["brand"] or "Sneaker")}</div><div class="n">{title}</div>'
+        f'<span class="ss-type">{model_icon(model_key, uid="ty")}{TYPE_LABELS[shoe_type(model_key)]}</span>'
+        f'{price_html}{meta_html}{desc}</div></div>', unsafe_allow_html=True)
+    if cw and cw["source"]:
         st.caption(f"Verified at: {cw['source']}")
 
-    section("Shop", "Where to cop")
     links = catalog.buy_links(model_key, colorway_key)
-    for col, (site, url) in zip(st.columns(len(links)), links.items()):
-        col.link_button(f"{site} ↗", url)
+    first_site, first_url = next(iter(links.items()))
+    with st.container(key="buynow_wrap"):  # the key lets CSS style this as the big purple button
+        st.link_button(f"Buy Now  ↗  {first_site}", first_url)
+    others = list(links.items())[1:]
+    if others:
+        st.caption("Also available at")
+        for col, (site, url) in zip(st.columns(len(others)), others):
+            col.link_button(f"{site} ↗", url)
 
 
-def page_scan():
-    hero("AI sneaker identification", 'Snap it.<br><span class="accent">ID it.</span><br>Cop it.',
-         "Show SoleSearch any sneaker. The AI names the model and colorway, shows where to buy it, "
-         "and saves it to your closet.",
-         steps=["Snap", "Identify", "Save"], art="runner")
 
+def page_search():
+    bar('<div class="ss-logo">Sole<span>Search</span></div>')
     if not MODEL_PATH.exists():
-        st.markdown(f'<div class="ss-empty"><div class="art">{icon_svg("runner", uid="e1")}</div><div class="ss-kicker">Offline</div><div class="t">The AI is still training</div>'
-                    '<div class="d">No trained model found. Upload <b>solesearch_effnet_b0.pt</b> to the repo and refresh.</div></div>',
-                    unsafe_allow_html=True)
+        st.markdown('<div class="ss-empty"><div class="e">🧠</div><div class="t">The AI is still training</div>'
+                    'Upload <b>solesearch_effnet_b0.pt</b> to the repo and refresh.</div>', unsafe_allow_html=True)
         return
     model = load_model()
     matcher = load_matcher(model)
 
-    upload_label, camera_label = "Upload photo", "Use camera"
+    labels = {"upload": ":material/image: Upload", "camera": ":material/photo_camera: Camera"}
     if hasattr(st, "segmented_control"):
-        source = st.segmented_control("Photo source", [upload_label, camera_label],
-                                      default=upload_label, label_visibility="collapsed") or upload_label
+        source = st.segmented_control("Photo source", list(labels), format_func=labels.get,
+                                      default="upload", label_visibility="collapsed") or "upload"
     else:
-        source = st.radio("Photo source", [upload_label, camera_label], horizontal=True,
+        source = st.radio("Photo source", list(labels), format_func=labels.get, horizontal=True,
                           label_visibility="collapsed")
-    if source == upload_label:
-        file = st.file_uploader("Drop a sneaker photo", type=["jpg", "jpeg", "png", "webp"])
+    if source == "upload":
+        st.markdown('<div class="ss-hint">Take a photo or upload one to find this sneaker</div>', unsafe_allow_html=True)
+        file = st.file_uploader("Sneaker photo", type=["jpg", "jpeg", "png", "webp"], label_visibility="collapsed")
     else:
-        file = st.camera_input("Point the camera at one sneaker")
-
+        file = st.camera_input("Point the camera at one sneaker", label_visibility="collapsed")
     if file is None:
-        section("In the lineup", "Sneakers the AI knows")
-        sneaker_feed(model.class_names, filter_key="type_scan")
-        section("Pro tips", "Get the best scan")
-        tips = [("One shoe", "A single sneaker per photo works best."),
-                ("Side view", "The profile shows the most detail."),
-                ("Good light", "Daylight beats a dark closet."),
-                ("Fill the frame", "Get close so the shoe is the star.")]
-        st.markdown('<div class="ss-tips">' + "".join(
-            f'<div class="ss-tip" style="animation-delay:{i * 70}ms"><div class="n">0{i + 1}</div>'
-            f'<div class="t">{esc(t)}</div><div class="d">{esc(d)}</div></div>'
-            for i, (t, d) in enumerate(tips)) + "</div>", unsafe_allow_html=True)
         return
 
     data = file.getvalue()
-    photo_id = hashlib.md5(data).hexdigest()[:12]  # resets the choices below when the photo changes
-    img = ImageOps.exif_transpose(Image.open(file)).convert("RGB")  # fixes sideways phone photos
-
+    photo_id = hashlib.md5(data).hexdigest()[:12]
+    img = ImageOps.exif_transpose(Image.open(file)).convert("RGB")
     probs, emb = model.analyze(img)
     top3 = model.top_k(probs, 3)
     best_key, best_p = top3[0]
     confident = best_p >= model.threshold
-    label, fg, bg = confidence_badge(best_p, model.threshold)
 
-    left, right = st.columns([1, 1.15], gap="large")
-    with left:
-        st.markdown(f'<div class="ss-scan"><img src="data:image/jpeg;base64,{pil_b64(img)}" alt="Your photo">'
-                    f'<div class="sweep"></div><span class="c tl"></span><span class="c tr"></span>'
-                    f'<span class="c bl"></span><span class="c br"></span>'
-                    f'<div class="tag"><i></i>Scan complete · {best_p:.0%} match</div></div>',
-                    unsafe_allow_html=True)
-    with right:
-        best = catalog.model(best_key)
-        headline = esc(best["name"]) if confident else "Tough one"
-        sub = (f'{esc(best["brand"])} · {best_p:.0%} confidence' if confident
-               else f'Top guess is only {best_p:.0%}. Here are the closest matches.')
-        bars = "".join(
-            f'<div class="ss-bar-row"><div class="ss-bar-label"><span>{esc(model_name(k))}</span>'
-            f'<span>{p:.1%}</span></div><div class="ss-bar{"" if i == 0 else " dim"}">'
-            f'<div style="width:{max(p * 100, 1.5):.1f}%;animation-delay:{200 + i * 120}ms"></div></div></div>'
-            for i, (k, p) in enumerate(top3))
-        st.markdown(
-            f'<div class="ss-card glow"><span class="ss-badge" style="color:{fg};background:{bg}">{label}</span>'
-            f'<span class="ss-chip-type">{model_icon(best_key, uid="r")}{TYPE_LABELS[shoe_type(best_key)]}</span>'
-            f'<div class="ss-name">{headline}</div><p class="ss-sub">{sub}</p>'
-            f'<div style="margin-top:26px" class="ss-label">Top 3 guesses</div>{bars}</div>',
-            unsafe_allow_html=True)
+    sel_key = f"sel_{photo_id}"
+    if sel_key not in st.session_state:
+        st.session_state[sel_key] = best_key
+    choice = st.session_state[sel_key]
 
-        options = [k for k, _ in top3] + [OTHER]
-        choice = st.radio("Confirm the sneaker", options, key=f"model_{photo_id}",
-                          format_func=lambda k: "Something else..." if k == OTHER else model_name(k))
-        if choice == OTHER:
-            choice = st.selectbox("Pick the model", model.class_names, format_func=model_name,
-                                  key=f"model_other_{photo_id}")
-
+    bar('<div class="t">Results</div>')
+    best_matches = matcher.match(img, emb, model_key=best_key, k=1)
+    cw_line = (f'<div class="c">“{esc(catalog.colorway(best_key, best_matches[0]["colorway"])["name"])}”</div>'
+               if best_matches else "")
+    pill = (f'<span class="ss-pill">{best_p:.0%} Match</span>' if confident
+            else f'<span class="ss-pill warn">Not sure · {best_p:.0%}</span>')
+    st.markdown(f'<div class="ss-top"><img src="data:image/jpeg;base64,{pil_b64(img, 500)}" alt="Your photo">'
+                f'<div><div class="n">{esc(model_name(best_key))}</div>{cw_line}{pill}</div></div>',
+                unsafe_allow_html=True)
     if not confident:
-        section("Closest matches", "Looks similar to")
-        similar = matcher.match(img, emb, model_key=None, k=6)
-        if similar:
-            for col, m in zip(st.columns(len(similar)), similar):
-                col.image(m["photo"])
-                col.caption(f"**{model_name(m['model'])}**  \n"
-                            f"{catalog.colorway(m['model'], m['colorway'])['name']}")
-        else:
-            sneaker_feed([k for k, _ in top3])
+        st.caption("The AI isn't confident. Tap the sneaker below that matches your photo.")
 
-    section("Colorway", "Which pair is it?")
+    for i, (key, p) in enumerate(top3):
+        m = catalog.model(key)
+        cws = catalog.colorway_keys(key)
+        prices = [catalog.colorway(key, c)["retail_price_usd"] for c in cws]
+        prices = [x for x in prices if x is not None]
+        sub = f"From {fmt_price(min(prices))}" if prices else (m["brand"] or "")
+        is_sel = key == choice
+        with st.container(key=f"{'rowsel' if is_sel else 'row'}_{i}"):
+            c1, c2, c3 = st.columns([1.1, 2.2, 0.9])
+            c1.markdown(f'<div class="ss-row-thumb">{model_media(key, uid=f"r{i}")}</div>', unsafe_allow_html=True)
+            c2.markdown(f'<div class="ss-row-name">{esc(m["name"])}</div>'
+                        f'<div class="ss-row-sub">{esc(sub)} · {p:.0%}</div>', unsafe_allow_html=True)
+            if c3.button("Viewing" if is_sel else "View", key=f"view_{photo_id}_{i}",
+                         type="primary" if is_sel else "secondary", disabled=is_sel):
+                st.session_state[sel_key] = key
+                st.rerun()
+    with st.expander("Not in the list? Pick the sneaker"):
+        other = st.selectbox("Sneaker", model.class_names, format_func=model_name,
+                             index=model.class_names.index(choice), key=f"other_{photo_id}")
+        if other != choice:
+            st.session_state[sel_key] = other
+            st.rerun()
+
+    # colorway for the selected sneaker
     matches = matcher.match(img, emb, model_key=choice, k=3)
     if matches:
+        st.markdown("##### Closest colorways")
         for col, m in zip(st.columns(3), matches):
-            with col.container(border=True):
-                st.image(m["photo"])
-                st.markdown(f"**{catalog.colorway(choice, m['colorway'])['name']}**")
-                st.caption(f"{m['score']:.0%} match")
-
+            col.image(m["photo"])
+            col.caption(f"**{catalog.colorway(choice, m['colorway'])['name']}** · {m['score']:.0%}")
     cw_options = []
-    for key in ([m["colorway"] for m in matches] + matcher.colorways_for(choice)
-                + catalog.colorway_keys(choice)):
+    for key in [m["colorway"] for m in matches] + matcher.colorways_for(choice) + catalog.colorway_keys(choice):
         if key not in cw_options:
             cw_options.append(key)
     cw_options.append(UNKNOWN)
-    cw_choice = st.selectbox(
-        "Colorway", cw_options, key=f"cw_{photo_id}_{choice}",
-        format_func=lambda k: "I don't know / not listed" if k == UNKNOWN
-        else catalog.colorway(choice, k)["name"])
+    cw_choice = st.selectbox("Colorway", cw_options, key=f"cw_{photo_id}_{choice}",
+                             format_func=lambda k: "I don't know / not listed" if k == UNKNOWN
+                             else catalog.colorway(choice, k)["name"])
     colorway_key = None if cw_choice == UNKNOWN else cw_choice
 
-    section("The details", "Know your pair")
-    details_section(choice, colorway_key)
+    product_card(choice, colorway_key, fallback_img=img)
 
-    section("Your closet", "Add this pair")
-    with st.form(f"add_{photo_id}"):
-        c1, c2 = st.columns(2)
-        size = c1.text_input("Size (US)", placeholder="e.g. 10.5")
-        condition = c2.selectbox("Condition", CONDITIONS)
-        price = c1.number_input("What you paid ($)", min_value=0.0, step=5.0, value=None)
-        bought = c2.date_input("Date acquired", value=None)
-        notes = st.text_area("Notes", placeholder="Gift, where you copped them, etc.")
-        submitted = st.form_submit_button("Add to closet")
-    if submitted:
-        photo_path = closet.save_photo(img)
-        closet.add_pair(choice, colorway_key, size or None, condition, price,
-                        bought.isoformat() if bought else None, notes or None, photo_path)
-        if choice != best_key:  # the AI's first guess was wrong: log it to improve training later
-            closet.log_correction(photo_path, best_key, choice, best_p)
-        st.toast(f"{model_name(choice)} added to your closet", icon="✅")
-        st.success("Secured. Open the **Closet** tab to see it.")
+    with st.expander(":material/bookmark: Save to my closet", expanded=False):
+        with st.form(f"add_{photo_id}"):
+            c1, c2 = st.columns(2)
+            size = c1.text_input("Size (US)", placeholder="e.g. 10.5")
+            condition = c2.selectbox("Condition", CONDITIONS)
+            price = c1.number_input("What you paid ($)", min_value=0.0, step=5.0, value=None)
+            bought = c2.date_input("Date acquired", value=None)
+            notes = st.text_area("Notes", placeholder="Gift, where you copped them, etc.")
+            submitted = st.form_submit_button("Save")
+        if submitted:
+            photo_path = closet.save_photo(img)
+            closet.add_pair(choice, colorway_key, size or None, condition, price,
+                            bought.isoformat() if bought else None, notes or None, photo_path)
+            if choice != best_key:  # the AI's first guess was wrong: log it to improve training later
+                closet.log_correction(photo_path, best_key, choice, best_p)
+            st.toast(f"{model_name(choice)} saved", icon="✅")
+            st.success("Saved! Find it in the **Saved** tab.")
 
 
-# ---------- page: closet ----------
-def page_closet():
+# ---------- Explore tab ----------
+def page_explore():
+    bar('<div class="t">Explore</div>')
+    if MODEL_PATH.exists():
+        classes = load_model().class_names
+    else:
+        m = load_metrics()
+        classes = m["class_names"] if m else catalog.all_models()
+    query = st.text_input("Search sneakers", placeholder="Search sneakers, e.g. Jordan, Samba, 9060",
+                          label_visibility="collapsed")
+    counts = {}
+    for key in classes:
+        counts[shoe_type(key)] = counts.get(shoe_type(key), 0) + 1
+    kinds = ["all"] + [k for k in TYPE_LABELS if counts.get(k)]
+    kind = st.selectbox("Shoe type", kinds, key="type_explore",
+                        format_func=lambda k: f"All types ({len(classes)})" if k == "all"
+                        else f"{TYPE_LABELS[k]}s ({counts[k]})")
+    shown = [k for k in classes if (kind == "all" or shoe_type(k) == kind)
+             and (not query or query.lower() in model_name(k).lower() or query.lower() in catalog.model(k)["brand"].lower())]
+    if not shown:
+        st.markdown('<div class="ss-empty"><div class="e">🔍</div><div class="t">No sneakers found</div>'
+                    'Try a different search or shoe type.</div>', unsafe_allow_html=True)
+        return
+    st.caption(f"{len(shown)} sneaker{'s' if len(shown) != 1 else ''} the AI can recognize")
+    cards = "".join(
+        f'<div class="ss-gcard" style="animation-delay:{min(i, 12) * 40}ms"><div class="img">{model_media(k, uid=f"x{i}")}</div>'
+        f'<div class="tx"><div class="n">{esc(model_name(k))}</div>'
+        f'<div class="s">{esc(catalog.model(k)["brand"])} · {TYPE_LABELS[shoe_type(k)]}</div></div></div>'
+        for i, k in enumerate(shown))
+    st.markdown(f'<div class="ss-grid">{cards}</div>', unsafe_allow_html=True)
+
+
+# ---------- Saved tab ----------
+def page_saved():
+    bar('<div class="t">Saved</div>')
     pairs = closet.pairs()
-    hero("Your collection", 'My <span class="accent">closet</span>',
-         f"{len(pairs)} pair{'s' if len(pairs) != 1 else ''} scanned and saved.", compact=True, art="high")
     if not pairs:
-        st.markdown(f'<div class="ss-empty"><div class="art">{icon_svg("high", uid="e2")}</div><div class="ss-kicker">Nothing here yet</div><div class="t">Your closet is empty</div>'
-                    '<div class="d">Scan a sneaker and hit <b>Add to closet</b> to start your collection.</div></div>',
+        st.markdown('<div class="ss-empty"><div class="e">🔖</div><div class="t">Nothing saved yet</div>'
+                    'Scan a sneaker in the <b>Search</b> tab and tap <b>Save to my closet</b>.</div>',
                     unsafe_allow_html=True)
         return
-
     for p in pairs:
         m = catalog.model(p["model_key"])
         cw = catalog.colorway(p["model_key"], p["colorway_key"]) if p["colorway_key"] else None
-        p["name"] = m["name"]
-        p["brand"] = m["brand"] or "Other"
-        p["colorway"] = cw["name"] if cw else "Unknown colorway"
+        p["name"], p["brand"] = m["name"], m["brand"] or "Other"
+        p["colorway"] = cw["name"] if cw else None
         p["retail"] = cw["retail_price_usd"] if cw else None
-
     paid = sum(p["purchase_price"] or 0 for p in pairs)
-    retail = sum(p["retail"] or 0 for p in pairs)
-    most_worn = max(pairs, key=lambda p: p["wear_count"])
     stat_tiles([("Pairs", len(pairs)), ("Total paid", f"${paid:,.0f}"),
-                ("Retail value", f"${retail:,.0f}"),
-                ("Most worn", most_worn["name"] if most_worn["wear_count"] else "—")])
+                ("Brands", len({p["brand"] for p in pairs}))])
 
-    section("Breakdown", "By brand")
-    st.bar_chart(pd.Series([p["brand"] for p in pairs]).value_counts(), color="#8B5CF6")
-
-    section("The collection", "Every pair")
-    f1, f2 = st.columns(2)
-    brands = sorted({p["brand"] for p in pairs})
-    chosen = f1.multiselect("Filter by brand", brands, default=brands)
-    sort = f2.selectbox("Sort by", ["Newest first", "Most worn", "Price paid (high to low)"])
-    shown = [p for p in pairs if p["brand"] in chosen]
-    if sort == "Most worn":
-        shown.sort(key=lambda p: p["wear_count"], reverse=True)
-    elif sort.startswith("Price"):
-        shown.sort(key=lambda p: p["purchase_price"] or 0, reverse=True)
-
-    cols = st.columns(3)
-    for i, p in enumerate(shown):
-        with cols[i % 3]:
-            with st.container(border=True):
-                if p["photo_path"] and Path(p["photo_path"]).exists():
-                    st.image(p["photo_path"])
-                st.markdown(f'<div class="ss-kicker" style="margin-top:6px">{esc(p["brand"])}</div>'
-                            f'<div class="ss-tile-name" style="font-family:Inter Tight,Inter,sans-serif;font-weight:800;font-size:1.25rem;'
-                            f'text-transform:uppercase;color:#FFF;letter-spacing:-.02em;margin:4px 0 2px">{esc(p["name"])}</div>'
-                            f'<div style="color:#8E8A99;font-size:.9rem">{esc(p["colorway"])}</div>',
-                            unsafe_allow_html=True)
-                details = [f"Size {p['size']}" if p["size"] else None, p["condition"],
-                           f"Paid ${p['purchase_price']:,.0f}" if p["purchase_price"] is not None else None,
-                           f"Retail {fmt_price(p['retail'])}" if p["retail"] is not None else None,
-                           f"Worn {p['wear_count']}x"]
-                st.caption(" · ".join(d for d in details if d))
-                if p["notes"]:
-                    st.caption(p["notes"])
-                b1, b2 = st.columns(2)
-                if b1.button("+1 wear", key=f"wear_{p['id']}"):
-                    closet.add_wear(p["id"])
-                    st.toast(f"Logged a wear for {p['name']}", icon="👟")
+    cols = st.columns(2)
+    for i, p in enumerate(pairs):
+        with cols[i % 2]:
+            photo = (img_tag_from_path(p["photo_path"]) if p["photo_path"] and Path(p["photo_path"]).exists()
+                     else model_media(p["model_key"], uid=f"s{i}"))
+            sub = f'“{esc(p["colorway"])}”' if p["colorway"] else esc(p["brand"])
+            st.markdown(f'<div class="ss-gcard"><div class="img">{photo}</div><div class="tx">'
+                        f'<div class="n">{esc(p["name"])}</div><div class="s">{sub}</div></div></div>',
+                        unsafe_allow_html=True)
+            details = [f"Size {p['size']}" if p["size"] else None, p["condition"],
+                       f"Paid ${p['purchase_price']:,.0f}" if p["purchase_price"] is not None else None,
+                       f"Worn {p['wear_count']}x"]
+            st.caption(" · ".join(d for d in details if d))
+            b1, b2 = st.columns(2)
+            if b1.button("+1 wear", key=f"wear_{p['id']}"):
+                closet.add_wear(p["id"])
+                st.rerun()
+            confirm_key = f"confirm_{p['id']}"
+            if not st.session_state.get(confirm_key):
+                if b2.button("Remove", key=f"del_{p['id']}"):
+                    st.session_state[confirm_key] = True
                     st.rerun()
-                confirm_key = f"confirm_{p['id']}"
-                if not st.session_state.get(confirm_key):
-                    if b2.button("Remove", key=f"del_{p['id']}"):
-                        st.session_state[confirm_key] = True
-                        st.rerun()
-                else:
-                    if b2.button("Confirm", key=f"del2_{p['id']}", type="primary"):
-                        closet.delete_pair(p["id"])
-                        st.session_state.pop(confirm_key, None)
-                        st.rerun()
-
-    corrections = closet.corrections()
-    with st.expander(f"Corrections log · {len(corrections)} photos the AI got wrong"):
-        st.write("Each time you pick a different model than the AI's first guess, the photo and the "
-                 "correct label are saved here. Add these photos to the training data and retrain "
-                 "to make the model smarter.")
-        if corrections:
-            st.dataframe(pd.DataFrame(corrections)[
-                ["created_at", "predicted_model", "confirmed_model", "confidence", "photo_path"]])
+            elif b2.button("Confirm", key=f"del2_{p['id']}", type="primary"):
+                closet.delete_pair(p["id"])
+                st.session_state.pop(confirm_key, None)
+                st.rerun()
+            st.write("")
 
 
-# ---------- page: about the model ----------
-def page_about():
-    hero("Under the hood", 'How it <span class="accent">works</span>',
-         "How SoleSearch recognizes sneakers, and how well it does.", compact=True, art="chunky")
+# ---------- Profile tab ----------
+def page_profile():
+    pairs = closet.pairs()
+    st.markdown(f'<div class="ss-profile"><div class="ss-avatar">👟</div><div><div class="n">My SoleSearch</div>'
+                f'<div class="h">{len(pairs)} pair{"s" if len(pairs) != 1 else ""} in your closet</div></div></div>',
+                unsafe_allow_html=True)
+    m = load_metrics()
+    if m:
+        st.markdown(f'<div class="ss-banner"><div class="e">🧠</div><div><div class="t">SoleSearch AI · '
+                    f'{len(m["class_names"])} sneakers</div><div class="d">{m["test_top1_accuracy"]:.1%} accurate on '
+                    f'{m["num_images"]["test"]:,} test photos · {m["test_top3_accuracy"]:.1%} in the top 3</div></div></div>',
+                    unsafe_allow_html=True)
 
-    metrics_path = MODELS_DIR / "metrics.json"
-    if metrics_path.exists():
-        m = json.loads(metrics_path.read_text())
-        n = m["num_images"]
-        stat_tiles([("Accuracy · top 1", f"{m['test_top1_accuracy']:.1%}"),
-                    ("Accuracy · top 3", f"{m['test_top3_accuracy']:.1%}"),
-                    ("Confidence threshold", f"{m['confidence_threshold']:.0%}"),
-                    ("Training images", f"{n['train']:,}")])
-        st.caption(f"Tested on {n['test']} photos the model never saw during training.")
-        section("In the lineup", "Sneakers the AI knows")
-        sneaker_feed(m["class_names"], filter_key="type_about")
-    else:
-        st.info("Upload `metrics.json` to the repo to show test results here.")
-
-    section("The pipeline", "Four steps")
-    steps = [
-        ("Recognize", "EfficientNet-B0, pretrained on ImageNet and fine-tuned on our sneaker dataset, "
-                      "predicts the model with its top 3 guesses."),
-        ("Stay honest", "Below the confidence threshold, the app says it isn't sure and shows the "
-                        "closest matches instead of guessing."),
-        ("Match colorway", "Deep features plus a color histogram are compared against reference "
-                           "photos of known colorways."),
-        ("Learn", "Users confirm or correct each result, and corrections are logged as new training data."),
-    ]
-    st.markdown('<div class="ss-tips">' + "".join(
-        f'<div class="ss-tip" style="animation-delay:{i * 70}ms"><div class="n">0{i + 1}</div>'
-        f'<div class="t">{esc(t)}</div><div class="d">{esc(d)}</div></div>'
-        for i, (t, d) in enumerate(steps)) + "</div>", unsafe_allow_html=True)
-
-    charts = [(f, c) for f, c in [("confusion_matrix.png", "Confusion matrix: which sneakers get mixed up"),
-                                  ("training_curves.png", "Training curves")]
-              if (MODELS_DIR / f).exists()]
-    if charts:
-        section("Results", "The numbers")
-        for col, (fname, caption) in zip(st.columns(len(charts)), charts):
-            with col.container(border=True):
+    with st.expander(":material/bookmark: My saved sneakers"):
+        if st.button("Open Saved", key="open_saved"):
+            st.session_state.page = "saved"
+            st.rerun()
+    with st.expander(":material/insights: How the AI works"):
+        st.markdown("""
+1. **Recognize:** EfficientNet-B0, pretrained on ImageNet and fine-tuned on three public sneaker datasets, predicts the model with its top 3 guesses.
+2. **Stay honest:** below the confidence threshold, the app says it isn't sure instead of guessing.
+3. **Match the colorway:** deep features plus a color histogram are compared against reference photos.
+4. **Learn:** when you correct the AI, the photo and the right answer are logged as new training data.
+""")
+        if m:
+            n = m["num_images"]
+            stat_tiles([("Top-1 accuracy", f"{m['test_top1_accuracy']:.1%}"), ("Top-3 accuracy", f"{m['test_top3_accuracy']:.1%}"),
+                        ("Training photos", f"{n['train']:,}"), ("Sneakers", len(m["class_names"]))])
+        for fname, caption in [("confusion_matrix.png", "Confusion matrix: which sneakers get mixed up"),
+                               ("training_curves.png", "Training curves")]:
+            if (MODELS_DIR / fname).exists():
                 st.image(str(MODELS_DIR / fname), caption=caption)
-
+    corrections = closet.corrections()
+    with st.expander(f":material/history: Corrections log ({len(corrections)})"):
+        st.write("Each time you pick a different sneaker than the AI's first guess, the photo and the correct "
+                 "answer are saved here as future training data.")
+        if corrections:
+            st.dataframe(pd.DataFrame(corrections)[["created_at", "predicted_model", "confirmed_model", "confidence"]])
     if MODEL_PATH.exists():
-        section("Maintenance", "Colorway index")
-        if st.button("Rebuild colorway index"):
-            load_matcher.clear()
-            st.success("Reference photos will be re-indexed on the next scan.")
-        st.caption("Click after adding photos to the gallery folder.")
+        with st.expander(":material/settings: Settings"):
+            if st.button("Rebuild colorway index"):
+                load_matcher.clear()
+                st.success("Reference photos will be re-indexed on the next scan.")
+            st.caption("Use after adding photos to the gallery folder.")
+    with st.expander(":material/help: About this project"):
+        st.write("SoleSearch AI is a student project. Recognition is a best guess, so always check the details "
+                 "before buying. Retail prices and release dates only show when they've been verified. Buy links "
+                 "open each store's own search.")
 
 
-# ---------- navigation: brand bar on top, tab bar fixed to the bottom ----------
+# ---------- navigation ----------
 PAGES = [
-    ("scan", "Scan", ":material/photo_camera:"),
-    ("closet", "Closet", ":material/checkroom:"),
-    ("about", "About", ":material/insights:"),
+    ("search", "Search", ":material/photo_camera:"),
+    ("explore", "Explore", ":material/search:"),
+    ("saved", "Saved", ":material/bookmark:"),
+    ("profile", "Profile", ":material/person:"),
 ]
-if "page" not in st.session_state:
-    st.session_state.page = "scan"
+st.session_state.setdefault("page", "search")
+st.session_state.setdefault("started", False)
 
 
 def go_to(page_key):
     st.session_state.page = page_key
 
 
-pair_count = len(closet.pairs())
-st.markdown(f'<div class="ss-topbar"><div class="ss-logo">SOLE<span>SEARCH</span></div>'
-            f'<div class="ss-pill"><b>{pair_count}</b> in closet</div></div>', unsafe_allow_html=True)
-
-try:
-    nav = st.container(key="bottomnav")  # the key gives it a CSS class, so it can be pinned to the bottom
-except TypeError:
-    nav = st.container()  # older Streamlit: the tabs just show at the top instead
-with nav:
-    for col, (page_key, label, icon) in zip(st.columns(len(PAGES)), PAGES):
-        col.button(label, icon=icon, key=f"nav_{page_key}", on_click=go_to, args=(page_key,),
-                   type="primary" if st.session_state.page == page_key else "secondary")
-
-if st.session_state.page == "scan":
-    page_scan()
-elif st.session_state.page == "closet":
-    page_closet()
+if not st.session_state.started:
+    page_welcome()
 else:
-    page_about()
+    try:
+        nav = st.container(key="bottomnav")  # the key gives it a CSS class, so it can be pinned to the bottom
+    except TypeError:
+        nav = st.container()
+    with nav:
+        for col, (page_key, label, icon) in zip(st.columns(len(PAGES)), PAGES):
+            col.button(label, icon=icon, key=f"nav_{page_key}", on_click=go_to, args=(page_key,),
+                       type="primary" if st.session_state.page == page_key else "secondary")
+    {"search": page_search, "explore": page_explore, "saved": page_saved, "profile": page_profile}[st.session_state.page]()
