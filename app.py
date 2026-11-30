@@ -15,6 +15,7 @@ from PIL import Image, ImageOps
 
 from catalog import Catalog
 from closet import Closet
+from icons import TYPE_LABELS, icon_svg, model_icon, shoe_type
 
 ROOT = Path(__file__).parent
 # Model files can live in a "models" folder or at the top level of the repo
@@ -25,6 +26,7 @@ DATA_DIR = ROOT / "data"
 CONDITIONS = ["New / deadstock", "Like new", "Used - good", "Used - well worn"]
 UNKNOWN = "__unknown__"
 OTHER = "__other__"
+FEED_STYLE = "icons"  # "icons" = purple shoe-type icons in the sneaker feed, "photos" = real display photos
 
 st.set_page_config(page_title="SoleSearch AI", page_icon="👟", layout="wide")
 
@@ -95,9 +97,25 @@ footer, header [data-testid="stToolbar"] { visibility: hidden; }
 .ss-tile:hover { transform: translateY(-4px); border-color: rgba(167,139,250,.5); box-shadow: 0 18px 40px rgba(0,0,0,.5), 0 0 0 1px rgba(167,139,250,.25); }
 .ss-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
 .ss-tile:hover img { transform: scale(1.05); }
-.ss-tile .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-family: 'Inter Tight', 'Inter', sans-serif; font-weight: 900; font-size: 3.2rem; color: rgba(255,255,255,.07); letter-spacing: -.04em;
-  background: radial-gradient(circle at 50% 40%, #24202E, #121115); }
+.ss-tile .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 22%;
+  background: radial-gradient(circle at 50% 38%, rgba(139,92,246,.28), transparent 62%), radial-gradient(circle at 50% 40%, #221E2B, #111014); }
+.ss-tile .ph svg { width: 74%; height: auto; filter: drop-shadow(0 10px 22px rgba(139,92,246,.5)); transition: transform .4s ease; }
+.ss-tile:hover .ph svg { transform: translateY(-4px) rotate(-3deg); }
+.ss-tile .type { position: absolute; top: 12px; left: 12px; z-index: 1; font-size: .6rem; font-weight: 800; letter-spacing: .14em;
+  text-transform: uppercase; color: #E7E3F0; background: rgba(10,10,11,.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 5px 9px; }
+.ss-chip-type { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 3px 11px 3px 6px; border-radius: 999px;
+  background: rgba(139,92,246,.12); border: 1px solid rgba(167,139,250,.25); color: #DDD6FE; font-size: .7rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; vertical-align: middle; }
+.ss-chip-type svg { width: 34px; height: auto; }
+.ss-hero .ss-art { position: absolute; right: 36px; top: 50%; width: min(34%, 340px); z-index: 0; pointer-events: none;
+  transform: translateY(-50%) rotate(-8deg); filter: drop-shadow(0 18px 40px rgba(139,92,246,.6));
+  animation: ssHover 5s ease-in-out infinite; }
+.ss-hero .ss-art svg { width: 100%; height: auto; }
+.ss-hero .ss-kicker, .ss-hero h1, .ss-hero p { position: relative; z-index: 1; }
+@keyframes ssHover { 0%,100% { transform: translateY(-50%) rotate(-8deg); } 50% { transform: translateY(-56%) rotate(-5deg); } }
+.ss-empty .art svg { width: 160px; height: auto; filter: drop-shadow(0 12px 28px rgba(139,92,246,.55)); }
+@media (max-width: 760px) { .ss-hero .ss-art { display: none; } }
 .ss-tile .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 48px 18px 16px;
   background: linear-gradient(180deg, transparent, rgba(0,0,0,.85)); }
 .ss-tile .brand { font-size: .68rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent2); }
@@ -149,7 +167,7 @@ footer, header [data-testid="stToolbar"] { visibility: hidden; }
 @media (max-width: 760px) { .ss-detail { grid-template-columns: 1fr; } .ss-hero { padding: 40px 26px 32px; } }
 @media (max-width: 640px) { .ss-feed { grid-template-columns: 1fr 1fr; gap: 10px; }
   .ss-tile { border-radius: 18px; } .ss-tile .name { font-size: .95rem; } .ss-tile .cap { padding: 36px 12px 12px; }
-  .ss-tile .ph { font-size: 2.2rem; } }
+  .ss-tile .type { font-size: .52rem; padding: 4px 7px; top: 8px; left: 8px; } }
 
 .ss-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 4px; }
 .ss-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; animation: ssUp .5s ease; }
@@ -213,12 +231,13 @@ def section(kicker, title):
                 f'<div class="t">{esc(title)}</div></div>', unsafe_allow_html=True)
 
 
-def hero(kicker, title_html, subtitle, steps=None, compact=False):
+def hero(kicker, title_html, subtitle, steps=None, compact=False, art=None):
     steps_html = ""
     if steps:
         steps_html = '<div class="ss-steps">' + "".join(
             f'<div class="ss-step"><b>0{i}</b>{esc(s)}</div>' for i, s in enumerate(steps, 1)) + "</div>"
-    st.markdown(f'<div class="ss-hero{" compact" if compact else ""}"><div class="ss-kicker">{esc(kicker)}</div>'
+    art_html = f'<div class="ss-art">{icon_svg(art, uid="hero")}</div>' if art else ""
+    st.markdown(f'<div class="ss-hero{" compact" if compact else ""}">{art_html}<div class="ss-kicker">{esc(kicker)}</div>'
                 f'<h1>{title_html}</h1><p>{esc(subtitle)}</p>{steps_html}</div>', unsafe_allow_html=True)
 
 
@@ -304,10 +323,10 @@ def sneaker_feed(class_names):
     tiles = []
     for i, key in enumerate(class_names):
         m = catalog.model(key)
-        img = display_img_tag(key)
-        initials = "".join(w[0] for w in m["name"].split()[:3]).upper()
-        media = img or f'<div class="ph">{esc(initials)}</div>'
-        tiles.append(f'<div class="ss-tile" style="animation-delay:{i * 60}ms">{media}'
+        img = display_img_tag(key) if FEED_STYLE == "photos" else None
+        media = img or f'<div class="ph">{model_icon(key, uid=f"t{i}")}</div>'
+        kind = TYPE_LABELS[shoe_type(key)]
+        tiles.append(f'<div class="ss-tile" style="animation-delay:{i * 60}ms">{media}<div class="type">{kind}</div>'
                      f'<div class="cap"><div class="brand">{esc(m["brand"])}</div>'
                      f'<div class="name">{esc(m["name"])}</div></div></div>')
     st.markdown(f'<div class="ss-feed">{"".join(tiles)}</div>', unsafe_allow_html=True)
@@ -350,10 +369,10 @@ def page_scan():
     hero("AI sneaker identification", 'Snap it.<br><span class="accent">ID it.</span><br>Cop it.',
          "Show SoleSearch any sneaker. The AI names the model and colorway, shows where to buy it, "
          "and saves it to your closet.",
-         steps=["Snap", "Identify", "Save"])
+         steps=["Snap", "Identify", "Save"], art="runner")
 
     if not MODEL_PATH.exists():
-        st.markdown('<div class="ss-empty"><div class="ss-kicker">Offline</div><div class="t">The AI is still training</div>'
+        st.markdown(f'<div class="ss-empty"><div class="art">{icon_svg("runner", uid="e1")}</div><div class="ss-kicker">Offline</div><div class="t">The AI is still training</div>'
                     '<div class="d">No trained model found. Upload <b>solesearch_effnet_b0.pt</b> to the repo and refresh.</div></div>',
                     unsafe_allow_html=True)
         return
@@ -415,6 +434,7 @@ def page_scan():
             for i, (k, p) in enumerate(top3))
         st.markdown(
             f'<div class="ss-card glow"><span class="ss-badge" style="color:{fg};background:{bg}">{label}</span>'
+            f'<span class="ss-chip-type">{model_icon(best_key, uid="r")}{TYPE_LABELS[shoe_type(best_key)]}</span>'
             f'<div class="ss-name">{headline}</div><p class="ss-sub">{sub}</p>'
             f'<div style="margin-top:26px" class="ss-label">Top 3 guesses</div>{bars}</div>',
             unsafe_allow_html=True)
@@ -484,9 +504,9 @@ def page_scan():
 def page_closet():
     pairs = closet.pairs()
     hero("Your collection", 'My <span class="accent">closet</span>',
-         f"{len(pairs)} pair{'s' if len(pairs) != 1 else ''} scanned and saved.", compact=True)
+         f"{len(pairs)} pair{'s' if len(pairs) != 1 else ''} scanned and saved.", compact=True, art="high")
     if not pairs:
-        st.markdown('<div class="ss-empty"><div class="ss-kicker">Nothing here yet</div><div class="t">Your closet is empty</div>'
+        st.markdown(f'<div class="ss-empty"><div class="art">{icon_svg("high", uid="e2")}</div><div class="ss-kicker">Nothing here yet</div><div class="t">Your closet is empty</div>'
                     '<div class="d">Scan a sneaker and hit <b>Add to closet</b> to start your collection.</div></div>',
                     unsafe_allow_html=True)
         return
@@ -567,7 +587,7 @@ def page_closet():
 # ---------- page: about the model ----------
 def page_about():
     hero("Under the hood", 'How it <span class="accent">works</span>',
-         "How SoleSearch recognizes sneakers, and how well it does.", compact=True)
+         "How SoleSearch recognizes sneakers, and how well it does.", compact=True, art="chunky")
 
     metrics_path = MODELS_DIR / "metrics.json"
     if metrics_path.exists():

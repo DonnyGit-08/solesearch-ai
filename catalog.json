@@ -185,5 +185,245 @@
     "name": "ASICS Gel-Kayano",
     "description": "ASICS' long-running stability running line, first released in 1993; retro versions like the Gel-Kayano 14 are popular lifestyle picks.",
     "colorways": {}
+  },
+  "nike_dunk_high": {
+    "brand": "Nike",
+    "name": "Nike Dunk High",
+    "description": "",
+    "colorways": {}
+  },
+  "air_jordan_3": {
+    "brand": "Jordan",
+    "name": "Air Jordan 3",
+    "description": "",
+    "colorways": {}
+  },
+  "air_jordan_5": {
+    "brand": "Jordan",
+    "name": "Air Jordan 5",
+    "description": "",
+    "colorways": {}
+  },
+  "air_jordan_6": {
+    "brand": "Jordan",
+    "name": "Air Jordan 6",
+    "description": "",
+    "colorways": {}
+  },
+  "air_jordan_11": {
+    "brand": "Jordan",
+    "name": "Air Jordan 11",
+    "description": "",
+    "colorways": {}
+  },
+  "air_jordan_12": {
+    "brand": "Jordan",
+    "name": "Air Jordan 12",
+    "description": "",
+    "colorways": {}
+  },
+  "air_jordan_13": {
+    "brand": "Jordan",
+    "name": "Air Jordan 13",
+    "description": "",
+    "colorways": {}
+  },
+  "nike_air_max_97": {
+    "brand": "Nike",
+    "name": "Nike Air Max 97",
+    "description": "",
+    "colorways": {}
+  },
+  "nike_air_max_95": {
+    "brand": "Nike",
+    "name": "Nike Air Max 95",
+    "description": "",
+    "colorways": {}
+  },
+  "nike_air_max_90": {
+    "brand": "Nike",
+    "name": "Nike Air Max 90",
+    "description": "",
+    "colorways": {}
+  },
+  "nike_air_max_270": {
+    "brand": "Nike",
+    "name": "Nike Air Max 270",
+    "description": "",
+    "colorways": {}
+  },
+  "nike_air_max_1": {
+    "brand": "Nike",
+    "name": "Nike Air Max 1",
+    "description": "",
+    "colorways": {}
+  },
+  "nike_vapormax": {
+    "brand": "Nike",
+    "name": "Nike Air VaporMax",
+    "description": "",
+    "colorways": {}
+  },
+  "nike_blazer": {
+    "brand": "Nike",
+    "name": "Nike Blazer",
+    "description": "",
+    "colorways": {}
+  },
+  "nike_cortez": {
+    "brand": "Nike",
+    "name": "Nike Cortez",
+    "description": "",
+    "colorways": {}
+  },
+  "nike_air_huarache": {
+    "brand": "Nike",
+    "name": "Nike Air Huarache",
+    "description": "",
+    "colorways": {}
+  },
+  "yeezy_500": {
+    "brand": "Adidas",
+    "name": "Adidas Yeezy 500",
+    "description": "",
+    "colorways": {}
+  },
+  "yeezy_700": {
+    "brand": "Adidas",
+    "name": "Adidas Yeezy 700",
+    "description": "",
+    "colorways": {}
+  },
+  "yeezy_foam_runner": {
+    "brand": "Adidas",
+    "name": "Adidas Yeezy Foam Runner",
+    "description": "",
+    "colorways": {}
+  },
+  "yeezy_slide": {
+    "brand": "Adidas",
+    "name": "Adidas Yeezy Slide",
+    "description": "",
+    "colorways": {}
+  },
+  "adidas_ultraboost": {
+    "brand": "Adidas",
+    "name": "Adidas Ultraboost",
+    "description": "",
+    "colorways": {}
+  },
+  "adidas_nmd": {
+    "brand": "Adidas",
+    "name": "Adidas NMD",
+    "description": "",
+    "colorways": {}
+  },
+  "adidas_superstar": {
+    "brand": "Adidas",
+    "name": "Adidas Superstar",
+    "description": "",
+    "colorways": {}
+  },
+  "adidas_stan_smith": {
+    "brand": "Adidas",
+    "name": "Adidas Stan Smith",
+    "description": "",
+    "colorways": {}
+  },
+  "adidas_gazelle": {
+    "brand": "Adidas",
+    "name": "Adidas Gazelle",
+    "description": "",
+    "colorways": {}
+  },
+  "adidas_forum": {
+    "brand": "Adidas",
+    "name": "Adidas Forum",
+    "description": "",
+    "colorways": {}
+  },
+  "new_balance_2002r": {
+    "brand": "New Balance",
+    "name": "New Balance 2002R",
+    "description": "",
+    "colorways": {}
+  },
+  "new_balance_990": {
+    "brand": "New Balance",
+    "name": "New Balance 990",
+    "description": "",
+    "colorways": {}
+  },
+  "new_balance_992": {
+    "brand": "New Balance",
+    "name": "New Balance 992",
+    "description": "",
+    "colorways": {}
+  },
+  "new_balance_574": {
+    "brand": "New Balance",
+    "name": "New Balance 574",
+    "description": "",
+    "colorways": {}
+  },
+  "new_balance_327": {
+    "brand": "New Balance",
+    "name": "New Balance 327",
+    "description": "",
+    "colorways": {}
+  },
+  "asics_gel_lyte_iii": {
+    "brand": "ASICS",
+    "name": "ASICS Gel-Lyte III",
+    "description": "",
+    "colorways": {}
+  },
+  "asics_gel_1130": {
+    "brand": "ASICS",
+    "name": "ASICS Gel-1130",
+    "description": "",
+    "colorways": {}
+  },
+  "converse_chuck_70": {
+    "brand": "Converse",
+    "name": "Converse Chuck 70",
+    "description": "",
+    "colorways": {}
+  },
+  "converse_chuck_taylor": {
+    "brand": "Converse",
+    "name": "Converse Chuck Taylor All Star",
+    "description": "",
+    "colorways": {}
+  },
+  "vans_old_skool": {
+    "brand": "Vans",
+    "name": "Vans Old Skool",
+    "description": "",
+    "colorways": {}
+  },
+  "vans_sk8_hi": {
+    "brand": "Vans",
+    "name": "Vans Sk8-Hi",
+    "description": "",
+    "colorways": {}
+  },
+  "vans_slip_on": {
+    "brand": "Vans",
+    "name": "Vans Slip-On",
+    "description": "",
+    "colorways": {}
+  },
+  "puma_suede": {
+    "brand": "Puma",
+    "name": "Puma Suede",
+    "description": "",
+    "colorways": {}
+  },
+  "reebok_club_c": {
+    "brand": "Reebok",
+    "name": "Reebok Club C",
+    "description": "",
+    "colorways": {}
   }
 }
