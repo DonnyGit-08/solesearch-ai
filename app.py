@@ -26,7 +26,7 @@ DATA_DIR = ROOT / "data"
 CONDITIONS = ["New / deadstock", "Like new", "Used - good", "Used - well worn"]
 UNKNOWN = "__unknown__"
 OTHER = "__other__"
-FEED_STYLE = "icons"  # "icons" = purple shoe-type icons in the sneaker feed, "photos" = real display photos
+FEED_STYLE = "photos"  # "icons" = purple shoe-type icons in the sneaker feed, "photos" = real display photos
 
 st.set_page_config(page_title="SoleSearch AI", page_icon="👟", layout="wide")
 
